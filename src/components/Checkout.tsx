@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { packOrderAddress, placeOrder } from "@/lib/orders";
+import { packOrderAddress, placeOrder, sendOrderPlaced } from "@/lib/orders";
 import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, Banknote, Bike, Smartphone, Store, CheckCircle2 } from "lucide-react";
@@ -137,15 +137,41 @@ export default function Checkout() {
       return;
     }
     setIsProcessing(true);
-    const paymentSentence = `Pay GH₵ ${total} by ${paymentLabel}.`;
-    const confirmation = `Your order has been successfully placed. ${paymentSentence} ${receiptLine}`;
+    const payLine = payment === "cash"
+      ? `Please have GH₵ ${total} in cash when the order is collected.`
+      : `Please send GH₵ ${total} to ${MOMO_NAME}, ${MOMO_NUMBER}, before we hand the order over.`;
+    const itemLines = cart
+      .map((item) => `${item.quantity}× ${item.name}${item.customization ? ` (${item.customization})` : ""}`)
+      .join("\n");
+    const id = crypto.randomUUID();
+    const shortId = id.slice(0, 8).toUpperCase();
     const summary = `${collectionLabel}. ${dateLabel} at ${placeLabel} at ${timeLabel}. Pay by ${paymentLabel}`;
+    const confirmedMessage = [
+      "What a pleasure. Your payment is in, and your order is confirmed. We'll cook it so it is still hot when you collect it.",
+      "",
+      receiptLine,
+      "",
+      `Order ${shortId}`,
+      itemLines,
+    ].join("\n");
+    const placedMessage = [
+      "Thank you. Your order is with us, and we will confirm it as soon as the payment is in.",
+      "",
+      payLine,
+      receiptLine,
+      "",
+      `Order ${shortId}`,
+      itemLines,
+      "",
+      "We'll write again once it is confirmed.",
+    ].join("\n");
     try {
-      const id = await placeOrder({
+      await placeOrder({
+        id,
         customer_name: name.trim(),
         phone: phone.trim(),
         order_type: "pickup",
-        address: packOrderAddress(summary, { email: recipient, message: confirmation, paymentConfirmed: false }),
+        address: packOrderAddress(summary, { email: recipient, message: confirmedMessage, paymentConfirmed: false }),
         items: cart.map((item) => ({
           name: item.name,
           quantity: item.quantity,
@@ -156,8 +182,14 @@ export default function Checkout() {
         delivery_fee: 0,
         total,
       });
-      setOrderId(id.slice(0, 8).toUpperCase());
-      setReceipt(`${paymentSentence} The order confirmation is sent after payment is confirmed.`);
+      let note = `A note is on its way to ${recipient}. We'll confirm the order once the payment is in. ${payLine}`;
+      try {
+        await sendOrderPlaced({ name: name.trim(), email: recipient, message: placedMessage });
+      } catch {
+        note = `Your order is saved. The email could not be sent just now, so please keep this number. ${payLine}`;
+      }
+      setOrderId(shortId);
+      setReceipt(note);
       setStep(3);
       clearCart();
     } catch (err: any) {
@@ -178,7 +210,7 @@ export default function Checkout() {
           <div className="bg-brand-yellow/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="text-brand-dark w-10 h-10" />
           </div>
-          <h2 className="text-4xl font-black text-brand-dark uppercase tracking-tighter mb-4">Payment pending</h2>
+          <h2 className="text-4xl font-black text-brand-dark uppercase tracking-tighter mb-4">We've got it</h2>
           <p className="text-slate-500 font-medium mb-2">{receipt}</p>
           {orderId && <p className="mb-8 text-sm font-black tracking-[0.2em] text-brand-dark">ORDER {orderId}</p>}
           <ShopDetails forRider={collection === "rider"} />
@@ -279,7 +311,7 @@ export default function Checkout() {
                 <p className="mb-6 text-sm text-slate-500">
                   {payment === "cash" && `Pay GH₵ ${total} in cash when the order is collected.`}
                   {payment === "momo" && `Send GH₵ ${total} to ${MOMO_NAME}, ${MOMO_NUMBER}, before the order is collected.`}
-                  {!payment && "Choose cash or mobile money. The confirmation is sent after Sip & Bite confirms the payment."}
+                  {!payment && "Choose cash or mobile money. A note goes out as soon as you place the order, and we confirm it once the payment is in."}
                 </p>
                 {orderError && <p className="mb-4 text-sm font-bold text-red-600">{orderError}</p>}
                 <Button 

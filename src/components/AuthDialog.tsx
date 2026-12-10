@@ -41,7 +41,7 @@ export default function AuthDialogButton({ compact = false }: { compact?: boolea
         setOpen(false);
       } else {
         await register(name, email, password);
-        setMessage("If required, please check your email to verify your account.");
+        setMessage("Please check your email. A little note is there to open your account.");
       }
     } catch (err: any) {
       setError(err?.message || "Authentication failed. Please try again.");

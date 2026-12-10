@@ -189,7 +189,7 @@ export default function Admin() {
             </ul>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {note.paymentConfirmed ? (
-                <p className="text-sm text-brand-dark/70">Payment confirmed. The order message was sent.</p>
+                <p className="text-sm text-brand-dark/70">Payment confirmed. A note is on its way to them.</p>
               ) : note.email && note.message ? (
                 <button
                   type="button"

@@ -79,17 +79,35 @@ export async function confirmOrderPayment(order: HouseOrder) {
   if (!supabase) throw new Error("The database is not connected yet.");
   const note = readOrderAddress(order.address);
   if (!note.email || !note.message) throw new Error("This order has no email for the confirmation.");
-  await sendOrderEmail({ to: note.email, name: order.customer_name, message: note.message });
+  await sendOrderEmail({
+    to: note.email,
+    name: order.customer_name,
+    message: note.message,
+    subject: "Your order is confirmed",
+    heading: "You're all set.",
+  });
   const address = packOrderAddress(note.summary, { email: note.email, message: note.message, paymentConfirmed: true });
   const { error } = await supabase.from("orders").update({ address }).eq("id", order.id);
   if (error) throw error;
   return address;
 }
 
-export async function placeOrder(order: Omit<HouseOrder, "id" | "created_at" | "status">) {
+export async function sendOrderPlaced(details: { name: string; email: string; message: string }) {
+  await sendOrderEmail({
+    to: details.email,
+    name: details.name,
+    message: details.message,
+    subject: "We've got your order",
+    heading: "Your order is with us.",
+  });
+}
+
+export async function placeOrder(order: Omit<HouseOrder, "created_at" | "status"> & { id?: string }) {
   if (!supabase) throw new Error("The database is not connected yet.");
-  const id = crypto.randomUUID();
-  const { error } = await supabase.from("orders").insert({ ...order, id, status: "new" });
+  const id = order.id || crypto.randomUUID();
+  const row = { ...order };
+  delete row.id;
+  const { error } = await supabase.from("orders").insert({ ...row, id, status: "new" });
   if (error) throw error;
   return id;
 }
@@ -109,21 +127,18 @@ export async function sendPreparingNotice(order: HouseOrder) {
   if (!note.email) throw new Error("This order has no email, so the preparing message was not sent.");
   const items = order.items.map((item) => `${item.quantity}× ${item.name}`).join(", ");
   const message = [
-    "Your order is being prepared.",
-    "We will email you when it is ready. You can pick it up yourself, or send a rider to collect it.",
+    "Your order is on the grill now. We'll write the moment it is ready.",
+    "Come by yourself, or send a rider to collect it. Either way, it will be hot.",
     "",
-    "Sip & Bite",
-    "Achimota, Accra, Ghana",
-    "Call 053 785 8896 or 025 633 1397",
-    "",
-    `Order ${order.id.slice(0, 8).toUpperCase()}: ${items}`,
+    `Order ${order.id.slice(0, 8).toUpperCase()}`,
+    items,
   ].join("\n");
   await sendOrderEmail({
     to: note.email,
     name: order.customer_name,
     message,
-    subject: "Your order is being prepared",
-    heading: "Your order is being prepared.",
+    subject: "It's on the grill",
+    heading: "We're cooking for you.",
   });
 }
 
@@ -132,22 +147,22 @@ export async function sendReadyNotice(order: HouseOrder) {
   if (!note.email) throw new Error("This order has no email, so the ready message was not sent.");
   const items = order.items.map((item) => `${item.quantity}× ${item.name}`).join(", ");
   const message = [
-    "Your order is ready.",
-    "You can pick it up yourself, or send a rider to collect it.",
+    "It's ready, and still hot. Come and get it, or send a rider our way. We'll have it waiting.",
     "",
-    "Sip & Bite",
-    "Achimota, Accra, Ghana",
-    "Call 053 785 8896 or 025 633 1397",
+    "Sip & Bite, Achimota",
+    "053 785 8896",
+    "025 633 1397",
     "https://maps.google.com/?q=Achimota,Accra,Ghana",
     "",
-    `Order ${order.id.slice(0, 8).toUpperCase()}: ${items}`,
+    `Order ${order.id.slice(0, 8).toUpperCase()}`,
+    items,
   ].join("\n");
   await sendOrderEmail({
     to: note.email,
     name: order.customer_name,
     message,
     subject: "Your order is ready",
-    heading: "Your order is ready.",
+    heading: "It's ready, and still hot.",
   });
 }
 

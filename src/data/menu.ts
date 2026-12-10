@@ -14,8 +14,9 @@ import fantaImg from "../../images/fanta.jpeg";
 import cokeImg from "../../images/coke.jpeg";
 import spriteImg from "../../images/sprite.jpeg";
 import juiceImg from "../../images/menu/drink-juice.jpg";
+import soboloImg from "../../images/menu/sobolo.jpg";
 
-const drinkOptions = ["Coke", "Fanta", "Sprite", "Juice"];
+const drinkOptions = ["Coke", "Fanta", "Sprite", "Juice", "Sobolo"];
 
 export const menuData = {
   drinks: [
@@ -23,6 +24,7 @@ export const menuData = {
     { id: "d1", name: "Coca Cola", price: 15, image: cokeImg },
     { id: "d3", name: "Sprite", price: 15, image: spriteImg },
     { id: "d5", name: "Juice", price: 10, image: juiceImg },
+    { id: "d4", name: "Sobolo", price: 15, image: soboloImg },
   ],
   kebab: [
     { id: "r3", name: "Sausage Kebab", price: 10, description: "Grilled sausage on a stick, served in the cup", image: sausageImg },
