@@ -131,7 +131,7 @@ export default function Flyer() {
             ))}
           </div>
           <p className="mt-5 text-xs uppercase tracking-[0.28em]" style={{ color: red }}>Drinks</p>
-          <div className="mt-3 grid grid-cols-5 gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-3">
             {drinks.map((item) => (
               <figure key={item.id} className="text-center">
                 <img src={item.image} alt={item.name} className="mx-auto h-[42mm] w-full object-contain" />

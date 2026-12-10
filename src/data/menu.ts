@@ -10,19 +10,13 @@ import samosaChickenDrinkImg from "../../images/menu/samosa-chicken-drink.jpg";
 import springrollChickenDrinkImg from "../../images/menu/springroll-chicken-drink.jpg";
 import samosa3ChickenDrinkImg from "../../images/menu/samosa-3-chicken-drink.jpg";
 import springroll3ChickenDrinkImg from "../../images/menu/springroll-3-chicken-drink.jpg";
-import fantaImg from "../../images/fanta.jpeg";
-import cokeImg from "../../images/coke.jpeg";
-import spriteImg from "../../images/sprite.jpeg";
 import juiceImg from "../../images/menu/drink-juice.jpg";
 import soboloImg from "../../images/menu/sobolo.jpg";
 
-const drinkOptions = ["Coke", "Fanta", "Sprite", "Juice", "Sobolo"];
+const drinkOptions = ["Juice", "Sobolo"];
 
 export const menuData = {
   drinks: [
-    { id: "d2", name: "Fanta", price: 15, image: fantaImg },
-    { id: "d1", name: "Coca Cola", price: 15, image: cokeImg },
-    { id: "d3", name: "Sprite", price: 15, image: spriteImg },
     { id: "d5", name: "Juice", price: 10, image: juiceImg },
     { id: "d4", name: "Sobolo", price: 15, image: soboloImg },
   ],
