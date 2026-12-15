@@ -24,10 +24,12 @@ function Sheet({
   kicker,
   children,
   size = "a5",
+  dense = false,
 }: {
   kicker: string;
   children: ReactNode;
   size?: "a5" | "a3";
+  dense?: boolean;
 }) {
   const page = size === "a5" ? a5Landscape : a3Portrait;
   const a5 = size === "a5";
@@ -36,15 +38,24 @@ function Sheet({
       className="mx-auto flex max-w-full flex-col overflow-hidden break-after-page print:max-w-none"
       style={{ background: paper, color: ink, width: page.width, height: page.height }}
     >
-      <header className={a5 ? "px-4 py-2" : "px-8 py-5"} style={{ background: orange, color: red }}>
-        <p className={a5 ? "text-[8px] uppercase tracking-[0.28em]" : "text-xs uppercase tracking-[0.32em]"}>Ghud Park · Accra Mall</p>
-        <h1 className={a5 ? "mt-0.5 font-display text-3xl font-medium leading-none" : "mt-1 font-display text-6xl font-medium leading-none"}>Sip &amp; Bite</h1>
-        <p className={a5 ? "mt-1 text-[10px] leading-snug" : "mt-2 text-base"} style={{ color: ink }}>{kicker}</p>
+      <header
+        className={
+          a5
+            ? dense
+              ? "shrink-0 px-3 py-1"
+              : "shrink-0 px-4 py-2"
+            : "shrink-0 px-8 py-5"
+        }
+        style={{ background: orange, color: red }}
+      >
+        <p className={a5 ? (dense ? "text-[7px] uppercase tracking-[0.24em]" : "text-[8px] uppercase tracking-[0.28em]") : "text-xs uppercase tracking-[0.32em]"}>Ghud Park · Accra Mall</p>
+        <h1 className={a5 ? (dense ? "mt-px font-display text-2xl font-medium leading-none" : "mt-0.5 font-display text-3xl font-medium leading-none") : "mt-1 font-display text-6xl font-medium leading-none"}>Sip &amp; Bite</h1>
+        <p className={a5 ? (dense ? "mt-0.5 text-[7px] leading-tight" : "mt-1 text-[10px] leading-snug") : "mt-2 text-base"} style={{ color: ink }}>{kicker}</p>
       </header>
-      <div className={a5 ? "min-h-0 flex-1 px-3 py-2" : "min-h-0 flex-1 px-6 py-4"}>{children}</div>
-      <footer className={a5 ? "px-4 py-2" : "px-8 py-5"} style={{ background: ink, color: paper }}>
-        <p className={a5 ? "font-display text-lg leading-tight" : "font-display text-4xl leading-tight"}>053 785 8896 · 025 633 1397</p>
-        <p className={a5 ? "mt-0.5 text-[8px]" : "mt-2 text-sm"} style={{ color: orange }}>Daily, 10am – 11pm · sipandbite.site</p>
+      <div className={a5 ? (dense ? "min-h-0 flex-1 overflow-hidden px-2 py-0.5" : "min-h-0 flex-1 overflow-hidden px-3 py-2") : "min-h-0 flex-1 px-6 py-4"}>{children}</div>
+      <footer className={a5 ? (dense ? "shrink-0 px-3 py-1" : "shrink-0 px-4 py-2") : "shrink-0 px-8 py-5"} style={{ background: ink, color: paper }}>
+        <p className={a5 ? (dense ? "font-display text-sm leading-tight" : "font-display text-lg leading-tight") : "font-display text-4xl leading-tight"}>053 785 8896 · 025 633 1397</p>
+        <p className={a5 ? (dense ? "mt-px text-[7px]" : "mt-0.5 text-[8px]") : "mt-2 text-sm"} style={{ color: orange }}>Daily, 10am – 11pm · sipandbite.site</p>
       </footer>
     </article>
   );
@@ -215,17 +226,19 @@ export default function Flyer() {
         </>
       )}
       {!legacyA3 && showDrinks && (
-        <Sheet size="a5" kicker="Juice 200 ml GH₵10 · Sobolo 350 ml GH₵25. Collected at Ghud Park.">
-          <p className="text-[8px] uppercase tracking-[0.24em]" style={{ color: red }}>Drinks</p>
-          <div className="mt-0.5 grid grid-cols-3 gap-1">
+        <Sheet size="a5" dense kicker="Juice 200 ml GH₵10 · Sobolo 350 ml GH₵25. Ghud Park.">
+          <p className="text-[7px] uppercase tracking-[0.2em]" style={{ color: red }}>Drinks</p>
+          <div className="mt-px grid h-full grid-cols-3 grid-rows-3 gap-x-1 gap-y-0.5">
             {drinks.map((item) => (
-              <figure key={item.id} className="flex min-w-0 flex-col">
-                <div className="flex h-[30mm] items-end justify-center bg-white">
-                  <img src={item.image} alt={item.name} className="max-h-[30mm] w-full object-contain object-bottom" />
+              <figure key={item.id} className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+                <div className="flex h-[16mm] shrink-0 items-end justify-center bg-white">
+                  <img src={item.image} alt={item.name} className="max-h-[16mm] w-full object-contain object-bottom" />
                 </div>
-                <figcaption className="pt-0.5">
-                  <FoldLabel name={item.name} compact className="text-[6.5px] font-medium uppercase leading-tight" />
-                  <Price small item={item} />
+                <figcaption className="min-h-0 shrink pt-px">
+                  <FoldLabel name={item.name} tight className="text-[5px] font-medium uppercase leading-none tracking-[0.01em]" />
+                  <p className="text-[9px] font-bold leading-none" style={{ color: red }}>
+                    GH₵{printPrice(item)}
+                  </p>
                 </figcaption>
               </figure>
             ))}
