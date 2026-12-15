@@ -215,7 +215,7 @@ export default function Flyer() {
         </>
       )}
       {!legacyA3 && showDrinks && (
-        <Sheet size="a5" kicker="Juice 200 ml GH₵10 · Sobolo 350 ml GH₵15. Collected at Ghud Park.">
+        <Sheet size="a5" kicker="Juice 200 ml GH₵10 · Sobolo 350 ml GH₵25. Collected at Ghud Park.">
           <p className="text-[8px] uppercase tracking-[0.24em]" style={{ color: red }}>Juice</p>
           <div className="mt-0.5 grid grid-cols-3 gap-1">
             {drinks.map((item) => (

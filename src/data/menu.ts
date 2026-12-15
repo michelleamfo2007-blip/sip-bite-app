@@ -37,7 +37,7 @@ export const menuData = {
     { id: "j4", name: "Just Pineapple", price: 10, image: juiceYellowImg },
     { id: "j5", name: "Pineapple Watermelon", price: 10, image: juiceOrangeImg },
     { id: "j6", name: "Pineapple Orange Cinnamon", price: 10, image: juiceOrangeImg },
-    { id: "j7", name: "Sobolo", price: 15, description: "350 ml", image: soboloImg },
+    { id: "j7", name: "Sobolo", price: 25, description: "350 ml", image: soboloImg },
   ],
   kebab: [
     { id: "r3", name: "Sausage Kebab", price: 10, description: "Grilled sausage on a stick, served in the cup", image: sausageImg },
