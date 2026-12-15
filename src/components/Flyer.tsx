@@ -76,7 +76,7 @@ function MomoPerson({
     <div className={`flex flex-1 flex-col items-center justify-center text-center ${compact ? "px-3" : "px-8"}`}>
       <h2 className={compact ? "font-display text-2xl font-medium leading-none" : "font-display text-5xl font-medium leading-none"}>{name}</h2>
       <p className={compact ? "mt-1 font-display text-4xl font-medium leading-none" : "mt-3 font-display text-7xl font-medium leading-none"}>{number}</p>
-      <img src={qr} alt={`Scan to open ${name}, ${number}`} className={compact ? "mt-2 h-[38mm] w-[38mm]" : "mt-4 h-[62mm] w-[62mm]"} />
+      <img src={qr} alt={`Scan to open ${name}, ${number}`} className={compact ? "mt-2 h-[46mm] w-[46mm]" : "mt-4 h-[62mm] w-[62mm]"} />
     </div>
   );
 }
@@ -84,16 +84,16 @@ function MomoPerson({
 function MomoSheet() {
   return (
     <article className="mx-auto flex h-[148mm] w-[210mm] max-w-full flex-col overflow-hidden print:max-w-none" style={{ background: paper, color: ink }}>
-      <header className="px-4 py-3 text-center" style={{ background: orange, color: red }}>
-        <p className="text-[8px] uppercase tracking-[0.28em]">Ghud Park · Accra Mall</p>
-        <h1 className="mt-1 font-display text-4xl font-medium leading-none">Sip &amp; Bite</h1>
-        <p className="mt-1 font-display text-lg font-medium uppercase tracking-[0.08em]" style={{ color: ink }}>Mobile money</p>
+      <header className="shrink-0 px-3 py-2 text-center" style={{ background: orange, color: red }}>
+        <p className="text-[7px] uppercase tracking-[0.24em]">Ghud Park · Accra Mall</p>
+        <h1 className="mt-0.5 font-display text-3xl font-medium leading-none">Sip &amp; Bite</h1>
+        <p className="mt-0.5 font-display text-base font-medium uppercase tracking-[0.08em]" style={{ color: ink }}>Mobile money</p>
       </header>
-      <section className="grid min-h-0 flex-1 grid-cols-2">
+      <section className="grid min-h-0 flex-1 grid-cols-2 content-center items-center">
         <MomoPerson compact name="Roland Agyemang Appiah" number="055 764 7110" qr={rolandQr} />
         <MomoPerson compact name="Michelle Amfo" number="054 978 9315" qr={michelleQr} />
       </section>
-      <footer className="px-3 py-2 text-center" style={{ background: ink, color: paper }}>
+      <footer className="shrink-0 px-3 py-1.5 text-center" style={{ background: ink, color: paper }}>
         <p className="text-[9px] leading-snug">Scan, then send the total in MoMo.</p>
       </footer>
     </article>
@@ -104,15 +104,44 @@ function Price({ item, small }: { item: { id: string; price: number }; small?: b
   return <p className={small ? "text-[11px] font-bold" : "text-lg font-bold"} style={{ color: red }}>GH₵{printPrice(item)}</p>;
 }
 
-function ComboGrid({ items, small }: { items: typeof combos; small?: boolean }) {
+function A5Fill({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={`grid grid-cols-3 ${small ? "gap-1.5" : "gap-4"}`}>
+    <div className="flex min-h-0 flex-1 flex-col justify-evenly">
+      <p className="text-[7px] uppercase tracking-[0.2em]" style={{ color: red }}>
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function ComboGrid({ items, small, fill }: { items: typeof combos; small?: boolean; fill?: boolean }) {
+  const imgClass = fill ? "h-[42mm]" : small ? "h-[30mm]" : "h-[78mm]";
+  return (
+    <div className={`grid grid-cols-3 ${fill ? "gap-x-1.5 gap-y-2" : small ? "gap-1.5" : "gap-4"}`}>
       {items.map((item) => (
         <figure key={item.id}>
-          <img src={item.image} alt={item.name} className={small ? "h-[30mm] w-full object-cover" : "h-[78mm] w-full object-cover"} />
-          <figcaption className={small ? "pt-1" : "px-1 pt-2"}>
-            <FoldLabel name={item.name} compact className={small ? "text-[7px] font-medium uppercase leading-tight tracking-[0.02em]" : "text-sm font-medium uppercase leading-tight tracking-[0.03em]"} />
-            <Price small={small} item={item} />
+          <img src={item.image} alt={item.name} className={`${imgClass} w-full object-cover`} />
+          <figcaption className={fill ? "pt-0.5" : small ? "pt-1" : "px-1 pt-2"}>
+            <FoldLabel
+              name={item.name}
+              tight={fill}
+              compact={!fill && small}
+              className={
+                fill
+                  ? "text-[6.5px] font-medium uppercase leading-tight tracking-[0.02em]"
+                  : small
+                    ? "text-[7px] font-medium uppercase leading-tight tracking-[0.02em]"
+                    : "text-sm font-medium uppercase leading-tight tracking-[0.03em]"
+              }
+            />
+            {fill ? (
+              <p className="text-[10px] font-bold leading-none" style={{ color: red }}>
+                GH₵{printPrice(item)}
+              </p>
+            ) : (
+              <Price small={small} item={item} />
+            )}
           </figcaption>
         </figure>
       ))}
@@ -165,19 +194,17 @@ export default function Flyer() {
         </Sheet>
       )}
       {!legacyA3 && showCombos1 && (
-        <Sheet size="a5" kicker="Combos, part 1. Collected at Ghud Park.">
-          <p className="text-[8px] uppercase tracking-[0.24em]" style={{ color: red }}>Combos</p>
-          <div className="mt-1">
-            <ComboGrid small items={combos.slice(0, 3)} />
-          </div>
+        <Sheet size="a5" dense kicker="Combos, part 1. Ghud Park.">
+          <A5Fill label="Combos">
+            <ComboGrid fill items={combos.slice(0, 3)} />
+          </A5Fill>
         </Sheet>
       )}
       {!legacyA3 && showCombos2 && (
-        <Sheet size="a5" kicker="Combos, part 2. Collected at Ghud Park.">
-          <p className="text-[8px] uppercase tracking-[0.24em]" style={{ color: red }}>Combos</p>
-          <div className="mt-1">
-            <ComboGrid small items={combos.slice(3, 6)} />
-          </div>
+        <Sheet size="a5" dense kicker="Combos, part 2. Ghud Park.">
+          <A5Fill label="Combos">
+            <ComboGrid fill items={combos.slice(3, 6)} />
+          </A5Fill>
         </Sheet>
       )}
       {showMomo && <MomoSheet />}
@@ -208,27 +235,27 @@ export default function Flyer() {
         </Sheet>
       )}
       {!legacyA3 && showPlates && (
-        <>
-          <Sheet size="a5" kicker="On their own. Collected at Ghud Park.">
-            <p className="text-[8px] uppercase tracking-[0.24em]" style={{ color: red }}>Plates</p>
-            <div className="mt-1 grid grid-cols-3 gap-1.5">
+        <Sheet size="a5" dense kicker="Plates on their own. Ghud Park.">
+          <A5Fill label="Plates">
+            <div className="grid grid-cols-3 gap-x-1.5 gap-y-2.5">
               {plates.map((item) => (
                 <figure key={item.id}>
-                  <img src={item.image} alt={item.name} className="h-[26mm] w-full object-cover" />
+                  <img src={item.image} alt={item.name} className="h-[34mm] w-full object-cover" />
                   <figcaption className="pt-0.5">
-                    <FoldLabel name={item.name} compact className="text-[7px] font-medium uppercase leading-tight" />
-                    <Price small item={item} />
+                    <FoldLabel name={item.name} tight className="text-[6.5px] font-medium uppercase leading-tight" />
+                    <p className="text-[10px] font-bold leading-none" style={{ color: red }}>
+                      GH₵{printPrice(item)}
+                    </p>
                   </figcaption>
                 </figure>
               ))}
             </div>
-          </Sheet>
-        </>
+          </A5Fill>
+        </Sheet>
       )}
       {!legacyA3 && showDrinks && (
         <Sheet size="a5" dense kicker="Juice 200 ml GH₵10 · Sobolo 350 ml GH₵25. Ghud Park.">
-          <div className="flex min-h-0 flex-1 flex-col justify-evenly">
-          <p className="text-[7px] uppercase tracking-[0.2em]" style={{ color: red }}>Drinks</p>
+          <A5Fill label="Drinks">
           <div className="grid grid-cols-4 gap-x-1.5 gap-y-2.5">
             {drinks.map((item) => (
               <figure key={item.id} className="flex min-w-0 flex-col">
@@ -244,7 +271,7 @@ export default function Flyer() {
               </figure>
             ))}
           </div>
-          </div>
+          </A5Fill>
         </Sheet>
       )}
     </div>
