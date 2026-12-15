@@ -227,21 +227,23 @@ export default function Flyer() {
       )}
       {!legacyA3 && showDrinks && (
         <Sheet size="a5" dense kicker="Juice 200 ml GH₵10 · Sobolo 350 ml GH₵25. Ghud Park.">
+          <div className="flex min-h-0 flex-1 flex-col justify-evenly">
           <p className="text-[7px] uppercase tracking-[0.2em]" style={{ color: red }}>Drinks</p>
-          <div className="mt-0.5 grid h-full grid-cols-4 grid-rows-2 gap-x-1.5 gap-y-1">
+          <div className="grid grid-cols-4 gap-x-1.5 gap-y-2.5">
             {drinks.map((item) => (
-              <figure key={item.id} className="flex min-h-0 min-w-0 flex-col overflow-hidden">
-                <div className="flex h-[23mm] shrink-0 items-end justify-center bg-white">
-                  <img src={item.image} alt={item.name} className="max-h-[23mm] w-full object-contain object-bottom" />
+              <figure key={item.id} className="flex min-w-0 flex-col">
+                <div className="flex h-[30mm] items-end justify-center bg-white">
+                  <img src={item.image} alt={item.name} className="max-h-[30mm] w-full object-contain object-bottom" />
                 </div>
-                <figcaption className="min-h-0 shrink pt-0.5">
-                  <FoldLabel name={item.name} tight className="text-[6px] font-medium uppercase leading-tight tracking-[0.02em]" />
+                <figcaption className="pt-0.5">
+                  <FoldLabel name={item.name} tight className="text-[6.5px] font-medium uppercase leading-tight tracking-[0.02em]" />
                   <p className="text-[10px] font-bold leading-none" style={{ color: red }}>
                     GH₵{printPrice(item)}
                   </p>
                 </figcaption>
               </figure>
             ))}
+          </div>
           </div>
         </Sheet>
       )}
