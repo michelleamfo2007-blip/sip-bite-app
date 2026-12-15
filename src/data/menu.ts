@@ -31,13 +31,13 @@ const drinkOptions = [
 
 export const menuData = {
   drinks: [
-    { id: "j1", name: "Pineapple Apple", price: 10, image: juiceYellowImg },
-    { id: "j2", name: "Pineapple Beetroot", price: 10, image: juiceBerryImg },
-    { id: "j3", name: "Pineapple Passion", price: 10, image: juiceOrangeImg },
-    { id: "j4", name: "Just Pineapple", price: 10, image: juiceYellowImg },
-    { id: "j5", name: "Pineapple Watermelon", price: 10, image: juiceOrangeImg },
-    { id: "j6", name: "Pineapple Orange Cinnamon", price: 10, image: juiceOrangeImg },
-    { id: "j7", name: "Sobolo", price: 25, description: "350 ml", image: soboloImg },
+    { id: "j1", name: "Pineapple Apple", price: 10, description: "200 ml", image: juiceYellowImg },
+    { id: "j2", name: "Pineapple Beetroot", price: 10, description: "200 ml", image: juiceBerryImg },
+    { id: "j3", name: "Pineapple Passion", price: 10, description: "200 ml", image: juiceOrangeImg },
+    { id: "j4", name: "Just Pineapple", price: 10, description: "200 ml", image: juiceYellowImg },
+    { id: "j5", name: "Pineapple Watermelon", price: 10, description: "200 ml", image: juiceOrangeImg },
+    { id: "j6", name: "Pineapple Orange Cinnamon", price: 10, description: "200 ml", image: juiceOrangeImg },
+    { id: "j7", name: "Sobolo", price: 25, description: "350 ml · hibiscus", image: soboloImg },
   ],
   kebab: [
     { id: "r3", name: "Sausage Kebab", price: 10, description: "Grilled sausage on a stick, served in the cup", image: sausageImg },

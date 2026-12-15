@@ -57,7 +57,7 @@ export default function Menu() {
             <p className="text-[11px] font-medium uppercase tracking-[0.32em] text-brand-yellow">The menu</p>
             <h1 className="mt-3 font-display text-5xl font-medium leading-tight md:text-7xl">A short list, cooked to order.</h1>
           </div>
-          <p className="max-w-md pb-1 text-white/75">Combos, grill plates, snacks, and cold drinks. Pick a category, then open anything to add it.</p>
+          <p className="max-w-md pb-1 text-white/75">Combos, grill plates, snacks, juice, and sobolo. Pick a category, then open anything to add it.</p>
         </div>
         <div className="h-56 overflow-hidden sm:h-72">
           <img src={chickenImg} alt="" className="h-full w-full object-cover object-center" />
@@ -150,7 +150,10 @@ function MenuItem({ item, isDrinks }: MenuItemProps) {
       </Link>
       <div className="px-4 py-4">
         <h3 className="min-w-0 font-display text-xl font-medium leading-tight text-balance text-brand-dark">{item.name}</h3>
-        <div className="mt-3 flex items-center justify-between gap-3">
+        {isDrinks && item.description && (
+          <p className="mt-1 text-sm text-brand-dark/55">{item.description}</p>
+        )}
+        <div className={`flex items-center justify-between gap-3 ${isDrinks && item.description ? "mt-2" : "mt-3"}`}>
           <p className="text-sm font-semibold text-brand-red">GH₵{item.price.toFixed(2)}</p>
           <Link to={`/menu/${item.id}`} className="shrink-0 text-[11px] uppercase tracking-[0.2em] text-brand-dark/50 hover:text-brand-red">
             Order
