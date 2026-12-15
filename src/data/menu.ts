@@ -10,15 +10,34 @@ import samosaChickenDrinkImg from "../../images/menu/samosa-chicken-drink.jpg";
 import springrollChickenDrinkImg from "../../images/menu/springroll-chicken-drink.jpg";
 import samosa3ChickenDrinkImg from "../../images/menu/samosa-3-chicken-drink.jpg";
 import springroll3ChickenDrinkImg from "../../images/menu/springroll-3-chicken-drink.jpg";
-import juiceImg from "../../images/menu/drink-juice.jpg";
+import juiceTrioImg from "../../images/menu/drink-juice.jpg";
+import juiceYellowImg from "../../images/menu/juices/sip-bite-pineapple.jpg";
+import juiceOrangeImg from "../../images/menu/juices/sip-bite-orange.jpg";
+import juiceBerryImg from "../../images/menu/juices/sip-bite-berry.jpg";
 import soboloImg from "../../images/menu/sobolo.jpg";
 
-const drinkOptions = ["Juice", "Sobolo"];
+/** Sip & Bite bottle photos (yellow / orange / berry), same as combo drink shots */
+export { juiceTrioImg };
+
+const drinkOptions = [
+  "Pineapple Apple",
+  "Pineapple Beetroot",
+  "Pineapple Passion",
+  "Just Pineapple",
+  "Pineapple Watermelon",
+  "Pineapple Orange Cinnamon",
+  "Sobolo",
+];
 
 export const menuData = {
   drinks: [
-    { id: "d5", name: "Juice", price: 10, image: juiceImg },
-    { id: "d4", name: "Sobolo", price: 15, image: soboloImg },
+    { id: "j1", name: "Pineapple Apple", price: 10, image: juiceYellowImg },
+    { id: "j2", name: "Pineapple Beetroot", price: 10, image: juiceBerryImg },
+    { id: "j3", name: "Pineapple Passion", price: 10, image: juiceOrangeImg },
+    { id: "j4", name: "Just Pineapple", price: 10, image: juiceYellowImg },
+    { id: "j5", name: "Pineapple Watermelon", price: 10, image: juiceOrangeImg },
+    { id: "j6", name: "Pineapple Orange Cinnamon", price: 10, image: juiceOrangeImg },
+    { id: "j7", name: "Sobolo", price: 15, description: "350 ml", image: soboloImg },
   ],
   kebab: [
     { id: "r3", name: "Sausage Kebab", price: 10, description: "Grilled sausage on a stick, served in the cup", image: sausageImg },
