@@ -4,6 +4,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { HouseOrder, OrderStatus, confirmOrderPayment, listOrders, orderStatuses, readOrderAddress, sendPreparingNotice, sendReadyNotice, updateOrderStatus } from "@/lib/orders";
+import { sendPartnerReceipt } from "@/lib/partners";
+import { Input } from "@/components/ui/input";
 
 interface Profile {
   id: string;
@@ -28,6 +30,14 @@ export default function Admin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [confirmingId, setConfirmingId] = useState("");
+  const [partnerName, setPartnerName] = useState("Kelvin Opoku");
+  const [partnerEmail, setPartnerEmail] = useState("kelvinopoku080@gmail.com");
+  const [partnerAmount, setPartnerAmount] = useState("2200");
+  const [partnerTotal, setPartnerTotal] = useState("2200");
+  const [partnerPaidOn, setPartnerPaidOn] = useState("");
+  const [partnerMethod, setPartnerMethod] = useState("");
+  const [partnerSending, setPartnerSending] = useState(false);
+  const [partnerSuccess, setPartnerSuccess] = useState("");
 
   const load = async () => {
     if (!supabase || !user || user.role !== "admin") return;
@@ -62,6 +72,32 @@ export default function Admin() {
       setError(err?.message || "The confirmation could not be sent.");
     } finally {
       setConfirmingId("");
+    }
+  };
+
+  const sendPartnerReceiptEmail = async () => {
+    setPartnerSending(true);
+    setPartnerSuccess("");
+    setError("");
+    try {
+      const amount = Number(partnerAmount);
+      const contributionTotal = Number(partnerTotal);
+      if (!partnerEmail.trim() || !partnerName.trim() || !Number.isFinite(amount) || amount <= 0) {
+        throw new Error("Add the partner name, email, and amount.");
+      }
+      await sendPartnerReceipt({
+        email: partnerEmail.trim(),
+        name: partnerName.trim(),
+        amount,
+        contributionTotal: Number.isFinite(contributionTotal) ? contributionTotal : 2200,
+        paidOn: partnerPaidOn.trim() || undefined,
+        paymentMethod: partnerMethod.trim() || undefined,
+      });
+      setPartnerSuccess(`Receipt sent to ${partnerEmail.trim()}.`);
+    } catch (err: any) {
+      setError(err?.message || "Could not send the partner receipt.");
+    } finally {
+      setPartnerSending(false);
     }
   };
 
@@ -223,6 +259,48 @@ export default function Admin() {
           );
         })}
       </div>
+
+      <section className="mt-16 border border-brand-dark/10 bg-brand-white p-6">
+        <h2 className="font-display text-3xl font-medium">Partner receipts</h2>
+        <p className="mt-2 max-w-xl text-sm text-brand-dark/65">
+          Sends a thank-you and payment confirmation from hello@sipandbite.site when a partner pays their share.
+        </p>
+        {partnerSuccess && <p className="mt-4 text-sm font-medium text-brand-dark">{partnerSuccess}</p>}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Name</span>
+            <Input className="mt-2" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Email</span>
+            <Input className="mt-2" type="email" value={partnerEmail} onChange={(e) => setPartnerEmail(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Amount received (GH₵)</span>
+            <Input className="mt-2" inputMode="decimal" value={partnerAmount} onChange={(e) => setPartnerAmount(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Full partner share (GH₵)</span>
+            <Input className="mt-2" inputMode="decimal" value={partnerTotal} onChange={(e) => setPartnerTotal(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Date (optional)</span>
+            <Input className="mt-2" placeholder="e.g. 19 December 2026" value={partnerPaidOn} onChange={(e) => setPartnerPaidOn(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Payment method (optional)</span>
+            <Input className="mt-2" placeholder="Mobile money, bank, cash…" value={partnerMethod} onChange={(e) => setPartnerMethod(e.target.value)} />
+          </label>
+        </div>
+        <button
+          type="button"
+          disabled={partnerSending}
+          onClick={sendPartnerReceiptEmail}
+          className="mt-6 border border-brand-dark bg-brand-dark px-5 py-3 text-[11px] uppercase tracking-[0.16em] text-brand-cream disabled:opacity-60"
+        >
+          {partnerSending ? "Sending…" : "Send partner receipt email"}
+        </button>
+      </section>
 
       <section className="mt-16 border border-brand-dark/10 bg-brand-white p-6">
         <h2 className="font-display text-3xl font-medium">Accounts</h2>

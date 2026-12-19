@@ -38,13 +38,14 @@ function ScrollToTop() {
 
 function AnimatedRoutes() {
   const location = useLocation();
+  const printRoute = location.pathname === "/flyer" || location.pathname === "/banner";
   return (
     <AnimatePresence mode="wait">
       <motion.div
         key={location.pathname}
-        initial={{ opacity: 0, y: 12 }}
+        initial={printRoute ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
+        exit={printRoute ? undefined : { opacity: 0, y: -12 }}
         transition={{ duration: 0.25, ease: 'easeOut' }}
       >
         <Routes location={location}>
@@ -179,8 +180,13 @@ function Frame() {
   });
   const bare = pathname === "/flyer" || pathname === "/banner";
 
+  const printPaper = bare ? "#F3EDE4" : undefined;
+
   return (
-    <div className="min-h-screen flex flex-col bg-brand-cream text-brand-dark selection:bg-brand-yellow selection:text-brand-dark">
+    <div
+      className={`min-h-screen flex flex-col text-brand-dark selection:bg-brand-yellow selection:text-brand-dark ${bare ? "" : "bg-brand-cream"}`}
+      style={printPaper ? { backgroundColor: printPaper } : undefined}
+    >
       {!bare && (
         <motion.div
           className="fixed top-0 left-0 right-0 h-px bg-brand-yellow z-[60] origin-left"
