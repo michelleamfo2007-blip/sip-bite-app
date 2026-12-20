@@ -1,3 +1,5 @@
+import { requireSuperAdmin } from "./lib/require-super-admin";
+
 type PartnerReceiptBody = {
   email?: string;
   to?: string;
@@ -24,6 +26,12 @@ function formatCedi(amount: number) {
 export default async function handler(req: any, res: any) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "method_not_allowed" });
+    return;
+  }
+
+  const gate = await requireSuperAdmin(req);
+  if (gate.ok === false) {
+    res.status(gate.status).json({ error: gate.error });
     return;
   }
 

@@ -19,7 +19,7 @@ export default function Hero() {
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-6">
             <Link
-              to="/menu#promotions"
+              to="/promos"
               className="inline-flex items-center border border-brand-dark bg-brand-dark px-7 py-3 text-[11px] font-medium uppercase tracking-[0.28em] text-brand-cream transition hover:bg-brand-red"
             >
               Reserve a plate

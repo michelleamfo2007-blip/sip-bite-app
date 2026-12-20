@@ -8,10 +8,13 @@ export type PartnerReceiptPayload = {
   purpose?: string;
 };
 
-export async function sendPartnerReceipt(payload: PartnerReceiptPayload) {
+export async function sendPartnerReceipt(payload: PartnerReceiptPayload, accessToken?: string | null) {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
   const response = await fetch("/api/send-partner-receipt-email", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));

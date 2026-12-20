@@ -6,11 +6,13 @@ import { Link, NavLink } from "react-router-dom";
 import Cart from "./Cart";
 import AuthDialogButton from "./AuthDialog";
 import { useAuth } from "@/context/AuthContext";
+import { isKitchenAdmin, isSuperAdmin } from "@/lib/roles";
 import logo from "../../images/logo.jpg";
 
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Menu", href: "/menu" },
+  { name: "Combos", href: "/promos" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
@@ -40,14 +42,24 @@ export default function Navbar() {
               {link.name}
             </NavLink>
           ))}
-          {user?.role === "admin" && (
+          {isSuperAdmin(user?.role) && (
+            <NavLink
+              to="/super-admin"
+              className={({ isActive }) =>
+                `text-[11px] font-medium uppercase tracking-[0.22em] transition-colors ${isActive ? "text-brand-red" : "text-brand-dark/55 hover:text-brand-dark"}`
+              }
+            >
+              Super admin
+            </NavLink>
+          )}
+          {isKitchenAdmin(user?.role) && (
             <NavLink
               to="/admin"
               className={({ isActive }) =>
                 `text-[11px] font-medium uppercase tracking-[0.22em] transition-colors ${isActive ? "text-brand-red" : "text-brand-dark/55 hover:text-brand-dark"}`
               }
             >
-              Admin
+              Kitchen
             </NavLink>
           )}
           <div className="flex items-center gap-2">
@@ -89,13 +101,22 @@ export default function Navbar() {
                     {link.name}
                   </Link>
                 ))}
-                {user?.role === "admin" && (
+                {isSuperAdmin(user?.role) && (
+                  <Link
+                    to="/super-admin"
+                    onClick={() => setIsOpen(false)}
+                    className="font-display text-3xl font-medium tracking-tight"
+                  >
+                    Super admin
+                  </Link>
+                )}
+                {isKitchenAdmin(user?.role) && (
                   <Link
                     to="/admin"
                     onClick={() => setIsOpen(false)}
                     className="font-display text-3xl font-medium tracking-tight"
                   >
-                    Admin
+                    Kitchen
                   </Link>
                 )}
                 <a

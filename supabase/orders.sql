@@ -1,6 +1,7 @@
 -- Run this once in the Supabase SQL editor.
--- After you sign up on the site, make that account the kitchen admin:
---   update public.profiles set role = 'admin' where email = 'you@example.com';
+-- After you sign up, make yourself super admin, then run supabase/super-admin.sql:
+--   update public.profiles set role = 'super_admin' where email = 'you@example.com';
+-- Promote kitchen staff to admin from /super-admin on the site.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,

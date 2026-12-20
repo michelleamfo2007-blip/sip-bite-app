@@ -11,11 +11,12 @@ import Checkout from "./components/Checkout";
 import MenuDetail from "./components/MenuDetail";
 import ResetPassword from "./components/ResetPassword";
 import Admin from "./components/Admin";
+import SuperAdmin from "./components/SuperAdmin";
 import Flyer from "./components/Flyer";
 import Banner from "./components/Banner";
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
-import { BrowserRouter as Router, Routes, Route, useLocation, Link } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation, Link, Navigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import friesImg from "../images/menu/fries.jpg";
 import chickenImg from "../images/menu/chicken-3.jpg";
@@ -29,10 +30,17 @@ import springroll3ChickenDrinkImg from "../images/menu/springroll-3-chicken-drin
 import samosaImg from "../images/menu/samosa-3.jpg";
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
+    if (hash) {
+      const id = hash.replace(/^#/, "");
+      const scrollToHash = () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToHash();
+      const timer = window.setTimeout(scrollToHash, 350);
+      return () => window.clearTimeout(timer);
+    }
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -52,11 +60,16 @@ function AnimatedRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/menu/:id" element={<MenuDetail />} />
+          <Route path="/promos" element={<Navigate to="/menu#promotions" replace />} />
+          <Route path="/print/combos" element={<Navigate to="/flyer?image=1&sheet=combos" replace />} />
+          <Route path="/print/combos-1" element={<Navigate to="/flyer?image=1&sheet=combos1" replace />} />
+          <Route path="/print/combos-2" element={<Navigate to="/flyer?image=1&sheet=combos2" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/super-admin" element={<SuperAdmin />} />
           <Route path="/flyer" element={<Flyer />} />
           <Route path="/banner" element={<Banner />} />
         </Routes>
@@ -103,7 +116,7 @@ function HomePage() {
             <p className="text-[11px] font-medium uppercase tracking-[0.32em] text-brand-yellow">The house plates</p>
             <h2 className="mt-3 font-display text-5xl font-medium text-brand-dark md:text-6xl">The combos, plated together.</h2>
           </div>
-          <Link to="/menu#promotions" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark">
+          <Link to="/promos" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark">
             Full menu <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -111,7 +124,7 @@ function HomePage() {
           {specials.map((item) => (
             <Link
               key={item.name}
-              to="/menu#promotions"
+              to="/promos"
               className="group flex h-full flex-col overflow-hidden border border-brand-dark/10 bg-brand-white"
             >
               <div className="h-64 overflow-hidden">
