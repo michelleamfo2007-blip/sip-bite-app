@@ -16,7 +16,7 @@ import {
   sendReadyNotice,
   updateOrderStatus,
 } from "@/lib/orders";
-import { isKitchenAdmin, isSuperAdmin } from "@/lib/roles";
+import { isKitchenAdmin } from "@/lib/roles";
 import {
   DashboardGate,
   DashboardPanel,
@@ -224,7 +224,6 @@ export default function Admin() {
               {clearingAll ? "Clearing…" : "Clear all"}
             </DashButton>
           )}
-          {isSuperAdmin(user.role) && <DashButton to="/super-admin">Super admin</DashButton>}
           <DashButton to="/" variant="secondary">
             Site
           </DashButton>

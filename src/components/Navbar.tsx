@@ -6,7 +6,7 @@ import { Link, NavLink } from "react-router-dom";
 import Cart from "./Cart";
 import AuthDialogButton from "./AuthDialog";
 import { useAuth } from "@/context/AuthContext";
-import { isKitchenAdmin, isSuperAdmin } from "@/lib/roles";
+import { isKitchenAdmin } from "@/lib/roles";
 import logo from "../../images/logo.jpg";
 
 const navLinks = [
@@ -42,16 +42,6 @@ export default function Navbar() {
               {link.name}
             </NavLink>
           ))}
-          {isSuperAdmin(user?.role) && (
-            <NavLink
-              to="/super-admin"
-              className={({ isActive }) =>
-                `text-[11px] font-medium uppercase tracking-[0.22em] transition-colors ${isActive ? "text-brand-red" : "text-brand-dark/55 hover:text-brand-dark"}`
-              }
-            >
-              Super admin
-            </NavLink>
-          )}
           {isKitchenAdmin(user?.role) && (
             <NavLink
               to="/admin"
@@ -101,15 +91,6 @@ export default function Navbar() {
                     {link.name}
                   </Link>
                 ))}
-                {isSuperAdmin(user?.role) && (
-                  <Link
-                    to="/super-admin"
-                    onClick={() => setIsOpen(false)}
-                    className="font-display text-3xl font-medium tracking-tight"
-                  >
-                    Super admin
-                  </Link>
-                )}
                 {isKitchenAdmin(user?.role) && (
                   <Link
                     to="/admin"
