@@ -6,6 +6,14 @@ import { sendPartnerReceipt } from "@/lib/partners";
 import { isSuperAdmin, ProfileRole, roleLabels } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  DashboardGate,
+  DashboardPanel,
+  DashboardShell,
+  DashButton,
+  StatCard,
+} from "@/components/admin/DashboardShell";
+import { Mail, Send, Shield, Users } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -52,6 +60,9 @@ export default function SuperAdmin() {
   useEffect(() => {
     load();
   }, [user]);
+
+  const kitchenCount = profiles.filter((p) => p.role === "admin" || p.role === "super_admin").length;
+  const partnerCount = profiles.filter((p) => p.role === "customer").length;
 
   const sendPartnerReceiptEmail = async () => {
     if (!supabase) return;
@@ -105,148 +116,169 @@ export default function SuperAdmin() {
   };
 
   if (!supabase) {
-    return (
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <h1 className="font-display text-5xl font-medium">Super admin</h1>
-        <p className="mt-4 text-brand-dark/70">Connect Supabase first.</p>
-      </div>
-    );
+    return <DashboardGate title="Connect Supabase" description="Add your project URL and anon key to use super admin tools." />;
   }
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <h1 className="font-display text-5xl font-medium">Sign in</h1>
-        <p className="mt-4 text-brand-dark/70">Only the super admin account can open this page.</p>
-        <Button className="mt-8 bg-brand-dark text-brand-cream" render={<Link to="/">Back home</Link>} />
-      </div>
+      <DashboardGate title="Sign in" description="Only the super admin account can open this page.">
+        <Button className="w-full rounded-full bg-brand-dark text-brand-cream" render={<Link to="/">Back home</Link>} />
+      </DashboardGate>
     );
   }
 
   if (!isSuperAdmin(user.role)) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <h1 className="font-display text-5xl font-medium">Super admin only</h1>
-        <p className="mt-4 max-w-lg text-brand-dark/70">
-          Your account needs role <strong>super_admin</strong> in Supabase. Kitchen staff use <Link to="/admin" className="underline">/admin</Link> for orders.
+      <DashboardGate
+        kicker="Owner"
+        title="Super admin only"
+        description={
+          <>
+            Your account needs <strong>super_admin</strong> in Supabase. Kitchen staff use{" "}
+            <Link to="/admin" className="font-medium text-brand-red underline">
+              /admin
+            </Link>{" "}
+            for orders.
+          </>
+        }
+      >
+        <p className="rounded-2xl bg-brand-cream p-4 font-mono text-xs text-brand-dark/60">
+          update public.profiles set role = &apos;super_admin&apos; where email = &apos;your-email&apos;;
         </p>
-        <p className="mt-4 font-mono text-sm text-brand-dark/55">
-          update public.profiles set role = 'super_admin' where email = 'your-email@…';
-        </p>
-      </div>
+      </DashboardGate>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.32em] text-brand-yellow">Owner</p>
-          <h1 className="mt-3 font-display text-6xl font-medium">Super admin</h1>
-          <p className="mt-3 text-sm text-brand-dark/60">Partner receipts and who can run the kitchen dashboard.</p>
+    <DashboardShell
+      kicker="Owner · Sip & Bite"
+      title="Super admin"
+      subtitle="Partner receipts and who gets kitchen access. Your team never sees this page unless they are super admin."
+      actions={
+        <>
+          <DashButton to="/admin">Kitchen</DashButton>
+          <DashButton to="/" variant="secondary">
+            Site
+          </DashButton>
+        </>
+      }
+      stats={
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <StatCard label="Accounts" value={profiles.length} />
+          <StatCard label="Kitchen access" value={kitchenCount} hint="Admin + super admin" />
+          <StatCard label="Customers" value={partnerCount} />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" render={<Link to="/admin">Kitchen orders</Link>} />
-          <Button variant="outline" render={<Link to="/">Back</Link>} />
+      }
+    >
+      {error && (
+        <div className="rounded-2xl bg-brand-red/10 px-4 py-3 text-sm font-medium text-brand-red ring-1 ring-brand-red/20">
+          {error}
         </div>
-      </div>
+      )}
 
-      {error && <p className="mt-6 text-sm font-semibold text-brand-red">{error}</p>}
-
-      <section className="mt-12 border border-brand-dark/10 bg-brand-white p-6">
-        <h2 className="font-display text-3xl font-medium">Partner receipts</h2>
-        <p className="mt-2 max-w-xl text-sm text-brand-dark/65">
-          Thank-you emails from hello@sipandbite.site when a partner pays their GH₵2,200 share.
-        </p>
-        {partnerSuccess && <p className="mt-4 text-sm font-medium text-brand-dark">{partnerSuccess}</p>}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Name</span>
-            <Input className="mt-2" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Email</span>
-            <Input className="mt-2" type="email" value={partnerEmail} onChange={(e) => setPartnerEmail(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Amount received (GH₵)</span>
-            <Input className="mt-2" inputMode="decimal" value={partnerAmount} onChange={(e) => setPartnerAmount(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Full partner share (GH₵)</span>
-            <Input className="mt-2" inputMode="decimal" value={partnerTotal} onChange={(e) => setPartnerTotal(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Date (optional)</span>
-            <Input className="mt-2" placeholder="e.g. 19 December 2026" value={partnerPaidOn} onChange={(e) => setPartnerPaidOn(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">Payment method (optional)</span>
-            <Input className="mt-2" placeholder="Mobile money, bank, cash…" value={partnerMethod} onChange={(e) => setPartnerMethod(e.target.value)} />
-          </label>
-        </div>
-        <button
-          type="button"
-          disabled={partnerSending}
-          onClick={sendPartnerReceiptEmail}
-          className="mt-6 border border-brand-dark bg-brand-dark px-5 py-3 text-[11px] uppercase tracking-[0.16em] text-brand-cream disabled:opacity-60"
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DashboardPanel
+          title="Partner receipts"
+          description="Thank-you from hello@sipandbite.site when someone pays their GH₵2,200 share."
+          className="-mt-2"
         >
-          {partnerSending ? "Sending…" : "Send partner receipt email"}
-        </button>
-      </section>
+          {partnerSuccess && (
+            <p className="mb-4 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+              <Mail className="h-4 w-4" />
+              {partnerSuccess}
+            </p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm sm:col-span-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Name</span>
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
+            </label>
+            <label className="block text-sm sm:col-span-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Email</span>
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" type="email" value={partnerEmail} onChange={(e) => setPartnerEmail(e.target.value)} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Received (GH₵)</span>
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" inputMode="decimal" value={partnerAmount} onChange={(e) => setPartnerAmount(e.target.value)} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Full share (GH₵)</span>
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" inputMode="decimal" value={partnerTotal} onChange={(e) => setPartnerTotal(e.target.value)} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Date</span>
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" placeholder="Optional" value={partnerPaidOn} onChange={(e) => setPartnerPaidOn(e.target.value)} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Paid via</span>
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" placeholder="MoMo, bank…" value={partnerMethod} onChange={(e) => setPartnerMethod(e.target.value)} />
+            </label>
+          </div>
+          <button
+            type="button"
+            disabled={partnerSending}
+            onClick={sendPartnerReceiptEmail}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-dark px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cream transition hover:bg-brand-dark/90 disabled:opacity-60 sm:w-auto"
+          >
+            <Send className="h-4 w-4" />
+            {partnerSending ? "Sending…" : "Send receipt email"}
+          </button>
+        </DashboardPanel>
 
-      <section className="mt-16 border border-brand-dark/10 bg-brand-white p-6">
-        <h2 className="font-display text-3xl font-medium">Team & kitchen access</h2>
-        <p className="mt-2 max-w-xl text-sm text-brand-dark/65">
-          Set someone to <strong>Kitchen admin</strong> so they can see orders on /admin. Customers stay on the menu only.
-        </p>
-        <div className="mt-6 overflow-x-auto">
-          {loading && <p className="text-brand-dark/60">Loading accounts…</p>}
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="text-left text-[11px] uppercase tracking-[0.16em] text-brand-dark/45">
-                <th className="py-2 pr-4">Name</th>
-                <th className="py-2 pr-4">Email</th>
-                <th className="py-2 pr-4">Role</th>
-                <th className="py-2 pr-4">Joined</th>
-              </tr>
-            </thead>
-            <tbody>
-              {profiles.map((profile) => {
-                const role = (profile.role || "customer") as ProfileRole;
-                return (
-                  <tr key={profile.id} className="border-t border-brand-dark/10">
-                    <td className="py-3 pr-4">{profile.name || "—"}</td>
-                    <td className="py-3 pr-4">{profile.email}</td>
-                    <td className="py-3 pr-4">
-                      <select
-                        className="border border-brand-dark/15 bg-brand-cream px-2 py-1.5 text-sm"
-                        value={role}
-                        disabled={roleSavingId === profile.id}
-                        onChange={(e) => saveRole(profile, e.target.value as ProfileRole)}
-                      >
-                        {(Object.keys(roleLabels) as ProfileRole[]).map((key) => (
-                          <option key={key} value={key}>
-                            {roleLabels[key]}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-3 pr-4">{profile.created_at ? new Date(profile.created_at).toLocaleString() : "—"}</td>
-                  </tr>
-                );
-              })}
-              {!loading && profiles.length === 0 && (
-                <tr>
-                  <td className="py-6 text-brand-dark/60" colSpan={4}>
-                    No accounts yet.
-                  </td>
+        <DashboardPanel title="Team access" description="Promote partners to kitchen admin so they can run /admin orders.">
+          <div className="mb-4 flex items-center gap-2 text-sm text-brand-dark/55">
+            <Users className="h-4 w-4" />
+            {loading ? "Loading…" : `${profiles.length} people on the site`}
+          </div>
+          <div className="max-h-[420px] overflow-y-auto rounded-2xl ring-1 ring-black/5">
+            <table className="min-w-full text-sm">
+              <thead className="sticky top-0 bg-brand-cream/95 backdrop-blur-sm">
+                <tr className="text-left text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">
+                  <th className="px-4 py-3">Person</th>
+                  <th className="px-4 py-3">Role</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+              </thead>
+              <tbody>
+                {profiles.map((profile) => {
+                  const role = (profile.role || "customer") as ProfileRole;
+                  return (
+                    <tr key={profile.id} className="border-t border-black/5">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-brand-dark">{profile.name || "—"}</p>
+                        <p className="text-xs text-brand-dark/50">{profile.email}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          {role === "super_admin" && <Shield className="h-3.5 w-3.5 text-brand-yellow" />}
+                          <select
+                            className="w-full max-w-[11rem] rounded-xl border border-brand-dark/10 bg-white px-3 py-2 text-sm"
+                            value={role}
+                            disabled={roleSavingId === profile.id}
+                            onChange={(e) => saveRole(profile, e.target.value as ProfileRole)}
+                          >
+                            {(Object.keys(roleLabels) as ProfileRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {roleLabels[key]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && profiles.length === 0 && (
+                  <tr>
+                    <td className="px-4 py-8 text-brand-dark/50" colSpan={2}>
+                      No accounts yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </DashboardPanel>
+      </div>
+    </DashboardShell>
   );
 }

@@ -191,7 +191,7 @@ function Frame() {
     damping: 30,
     restDelta: 0.001
   });
-  const bare = pathname === "/flyer" || pathname === "/banner";
+  const bare = pathname === "/flyer" || pathname === "/banner" || pathname === "/admin" || pathname === "/super-admin";
 
   const printPaper = bare ? "#F3EDE4" : undefined;
 

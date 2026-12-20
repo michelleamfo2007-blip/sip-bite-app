@@ -171,3 +171,16 @@ export async function updateOrderStatus(id: string, status: OrderStatus) {
   const { error } = await supabase.from("orders").update({ status }).eq("id", id);
   if (error) throw error;
 }
+
+export async function deleteOrder(id: string) {
+  if (!supabase) throw new Error("The database is not connected yet.");
+  const { error } = await supabase.from("orders").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Remove every order (kitchen admin). Requires admins can delete orders RLS policy. */
+export async function deleteAllOrders() {
+  if (!supabase) throw new Error("The database is not connected yet.");
+  const { error } = await supabase.from("orders").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  if (error) throw error;
+}

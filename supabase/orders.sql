@@ -66,7 +66,7 @@ create table if not exists public.orders (
 alter table public.orders enable row level security;
 
 grant insert on public.orders to anon, authenticated;
-grant select, update on public.orders to authenticated;
+grant select, update, delete on public.orders to authenticated;
 
 drop policy if exists "anyone can place an order" on public.orders;
 create policy "anyone can place an order"
@@ -86,6 +86,12 @@ on public.orders for update
 to authenticated
 using (public.is_admin())
 with check (public.is_admin());
+
+drop policy if exists "admins can delete orders" on public.orders;
+create policy "admins can delete orders"
+on public.orders for delete
+to authenticated
+using (public.is_admin());
 
 -- Customers can read an order when its saved email matches the account they signed in with.
 create or replace function public.customer_can_read_order(order_address text)
