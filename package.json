@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "export:menus": "node scripts/export-a5-menus.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",

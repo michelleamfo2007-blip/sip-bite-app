@@ -64,6 +64,9 @@ function AnimatedRoutes() {
           <Route path="/print/combos" element={<Navigate to="/flyer?image=1&sheet=combos" replace />} />
           <Route path="/print/combos-1" element={<Navigate to="/flyer?image=1&sheet=combos1" replace />} />
           <Route path="/print/combos-2" element={<Navigate to="/flyer?image=1&sheet=combos2" replace />} />
+          <Route path="/print/plates" element={<Navigate to="/flyer?image=1&sheet=plates" replace />} />
+          <Route path="/print/drinks" element={<Navigate to="/flyer?image=1&sheet=drinks" replace />} />
+          <Route path="/print/momo" element={<Navigate to="/flyer?image=1&sheet=momo" replace />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/checkout" element={<Checkout />} />

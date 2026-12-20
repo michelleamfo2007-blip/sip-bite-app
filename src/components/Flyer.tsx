@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { menuData } from "@/data/menu";
 import rolandQr from "../../images/momo-roland-qr.png";
 import michelleQr from "../../images/momo-michelle-qr.png";
@@ -165,9 +166,42 @@ export default function Flyer() {
   const menuSize = legacyA3 ? "a3" : "a5";
   const pageRule = legacyA3 ? "A3 portrait" : "A5 landscape";
 
+  useEffect(() => {
+    if (!clean || legacyA3) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const root = document.getElementById("root");
+    const prevHtml = html.style.cssText;
+    const prevBody = body.style.cssText;
+    const prevRoot = root?.style.cssText ?? "";
+    html.style.margin = "0";
+    html.style.padding = "0";
+    html.style.background = paper;
+    body.style.margin = "0";
+    body.style.padding = "0";
+    body.style.background = paper;
+    if (root) {
+      root.style.margin = "0";
+      root.style.padding = "0";
+      root.style.background = paper;
+      root.style.width = a5Landscape.width;
+    }
+    return () => {
+      html.style.cssText = prevHtml;
+      body.style.cssText = prevBody;
+      if (root) root.style.cssText = prevRoot;
+    };
+  }, [clean, legacyA3]);
+
   return (
-    <div className={clean ? "" : "space-y-8 px-4 py-8 print:space-y-0 print:p-0"} style={{ background: clean ? paper : "#E7E1D6" }}>
-      <style>{`@page { size: ${pageRule}; margin: 0; }`}</style>
+    <div
+      className={clean ? "m-0 p-0" : "space-y-8 px-4 py-8 print:space-y-0 print:p-0"}
+      style={{ background: clean ? paper : "#E7E1D6", margin: 0, padding: clean ? 0 : undefined, width: clean && !legacyA3 ? a5Landscape.width : undefined }}
+    >
+      <style>{`
+        @page { size: ${pageRule}; margin: 0; }
+        @media print { html, body { margin: 0 !important; background: ${paper} !important; } }
+      `}</style>
       {!clean && (
         <p className="mx-auto w-[210mm] max-w-full text-center text-xs print:hidden" style={{ color: ink }}>
           {showMomo
