@@ -61,8 +61,10 @@ export default function SuperAdmin() {
     load();
   }, [user]);
 
-  const kitchenCount = profiles.filter((p) => p.role === "admin" || p.role === "super_admin").length;
-  const partnerCount = profiles.filter((p) => p.role === "customer").length;
+  const kitchenAdminCount = profiles.filter((p) => p.role === "admin").length;
+  const superAdminCount = profiles.filter((p) => p.role === "super_admin").length;
+  const totalAdmins = kitchenAdminCount + superAdminCount;
+  const customerCount = profiles.filter((p) => !p.role || p.role === "customer").length;
 
   const sendPartnerReceiptEmail = async () => {
     if (!supabase) return;
@@ -164,10 +166,19 @@ export default function SuperAdmin() {
         </>
       }
       stats={
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <StatCard label="Accounts" value={profiles.length} />
-          <StatCard label="Kitchen access" value={kitchenCount} hint="Admin + super admin" />
-          <StatCard label="Customers" value={partnerCount} />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatCard
+            label="Total admins"
+            value={totalAdmins}
+            hint={
+              totalAdmins === 0
+                ? "No kitchen or owner admins yet"
+                : `${kitchenAdminCount} kitchen · ${superAdminCount} super`
+            }
+          />
+          <StatCard label="Kitchen admins" value={kitchenAdminCount} hint="Can open /admin orders" />
+          <StatCard label="Super admins" value={superAdminCount} hint="Owner dashboard" />
+          <StatCard label="Customers" value={customerCount} hint={`${profiles.length} accounts total`} />
         </div>
       }
     >
@@ -227,9 +238,16 @@ export default function SuperAdmin() {
         </DashboardPanel>
 
         <DashboardPanel title="Team access" description="Promote partners to kitchen admin so they can run /admin orders.">
-          <div className="mb-4 flex items-center gap-2 text-sm text-brand-dark/55">
-            <Users className="h-4 w-4" />
-            {loading ? "Loading…" : `${profiles.length} people on the site`}
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-brand-dark/55">
+            <span className="inline-flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              {loading ? "Loading…" : `${profiles.length} accounts`}
+            </span>
+            {!loading && (
+              <span className="font-medium text-brand-dark/75">
+                {totalAdmins} admin{totalAdmins === 1 ? "" : "s"} ({kitchenAdminCount} kitchen, {superAdminCount} super)
+              </span>
+            )}
           </div>
           <div className="max-h-[420px] overflow-y-auto rounded-2xl ring-1 ring-black/5">
             <table className="min-w-full text-sm">
