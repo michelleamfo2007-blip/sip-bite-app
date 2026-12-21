@@ -75,6 +75,7 @@ export default function SuperAdmin() {
       if (!partnerEmail.trim() || !partnerName.trim() || !Number.isFinite(amount) || amount <= 0) {
         throw new Error("Add the partner name, email, and amount.");
       }
+      await supabase.auth.refreshSession();
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
       await sendPartnerReceipt(

@@ -2,6 +2,16 @@ import { createClient } from "@supabase/supabase-js";
 
 type AuthResult = { ok: true } | { ok: false; status: number; error: string };
 
+function ownerEmails(): Set<string> {
+  const raw = process.env.SUPER_ADMIN_EMAILS || "";
+  return new Set(
+    raw
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
 export async function requireSuperAdmin(req: { headers?: { authorization?: string } }): Promise<AuthResult> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -20,6 +30,11 @@ export async function requireSuperAdmin(req: { headers?: { authorization?: strin
   const { data: userData, error: userError } = await admin.auth.getUser(token);
   if (userError || !userData.user) {
     return { ok: false, status: 401, error: "invalid_session" };
+  }
+
+  const email = (userData.user.email || "").toLowerCase();
+  if (ownerEmails().has(email)) {
+    return { ok: true };
   }
 
   const { data: profile, error: profileError } = await admin
