@@ -440,7 +440,7 @@ export default function SuperAdmin() {
               <p className="mt-0.5 text-sm text-brand-dark/55">
                 {promoStatus
                   ? `${promoStatus.claimed} claimed · ${promoStatus.remaining} of ${promoStatus.max} spots left`
-                  : "Run the Supabase SQL below if this does not load."}
+                  : "Refresh the page if this stays empty."}
               </p>
             </div>
           </div>
@@ -483,9 +483,6 @@ export default function SuperAdmin() {
             Turn promo off
           </button>
         </div>
-        <p className="mt-4 rounded-2xl bg-brand-cream/80 p-4 font-mono text-[11px] leading-relaxed text-brand-dark/55">
-          supabase/first-five-combo-promo.sql
-        </p>
       </DashboardPanel>
 
       <DashboardPanel
