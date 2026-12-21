@@ -43,7 +43,7 @@ export default function Cart({ compact = false }: { compact?: boolean }) {
             </div>
           ) : (
             cart.map((item) => (
-              <div key={`${item.id}-${item.customization}`} className="flex gap-4 border border-brand-dark/10 bg-brand-white p-3">
+              <div key={item.lineId} className="flex gap-4 border border-brand-dark/10 bg-brand-white p-3">
                 <img src={item.image} alt="" className="h-20 w-20 flex-shrink-0 object-cover" />
                 <div className="min-w-0 flex-grow">
                   <div className="flex items-start justify-between gap-3">
@@ -55,15 +55,15 @@ export default function Cart({ compact = false }: { compact?: boolean }) {
                   )}
                   <div className="mt-3 flex items-center justify-between">
                     <div className="flex items-center border border-brand-dark/15">
-                      <button type="button" className="px-2 py-1" onClick={() => updateQuantity(item.id, item.quantity - 1)} aria-label="Decrease">
+                      <button type="button" className="px-2 py-1" onClick={() => updateQuantity(item.lineId, item.quantity - 1)} aria-label="Decrease">
                         <Minus className="h-3 w-3" />
                       </button>
                       <span className="w-6 text-center text-sm">{item.quantity}</span>
-                      <button type="button" className="px-2 py-1" onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label="Increase">
+                      <button type="button" className="px-2 py-1" onClick={() => updateQuantity(item.lineId, item.quantity + 1)} aria-label="Increase">
                         <Plus className="h-3 w-3" />
                       </button>
                     </div>
-                    <button type="button" className="text-brand-dark/40 hover:text-brand-red" onClick={() => removeFromCart(item.id)} aria-label="Remove">
+                    <button type="button" className="text-brand-dark/40 hover:text-brand-red" onClick={() => removeFromCart(item.lineId)} aria-label="Remove">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

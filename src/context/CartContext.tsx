@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode } from "react";
 
 export interface CartItem {
+  lineId: string;
   id: string;
   name: string;
   price: number;
@@ -11,9 +12,9 @@ export interface CartItem {
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: CartItem) => void;
-  removeFromCart: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
+  addToCart: (item: Omit<CartItem, "lineId"> & { lineId?: string }) => void;
+  removeFromCart: (lineId: string) => void;
+  updateQuantity: (lineId: string, quantity: number) => void;
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
@@ -21,35 +22,38 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+function newLineId() {
+  return crypto.randomUUID();
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
 
-  const addToCart = (item: CartItem) => {
+  const addToCart = (item: Omit<CartItem, "lineId"> & { lineId?: string }) => {
     setCart((prev) => {
-      const existing = prev.find((i) => i.id === item.id && i.customization === item.customization);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === item.id && i.customization === item.customization
-            ? { ...i, quantity: i.quantity + item.quantity }
-            : i
-        );
+      const lineId = item.lineId ?? newLineId();
+      if (!item.lineId) {
+        const existing = prev.find((i) => i.id === item.id && i.customization === item.customization);
+        if (existing) {
+          return prev.map((i) =>
+            i.lineId === existing.lineId ? { ...i, quantity: i.quantity + item.quantity } : i,
+          );
+        }
       }
-      return [...prev, item];
+      return [...prev, { ...item, lineId }];
     });
   };
 
-  const removeFromCart = (id: string) => {
-    setCart((prev) => prev.filter((i) => i.id !== id));
+  const removeFromCart = (lineId: string) => {
+    setCart((prev) => prev.filter((i) => i.lineId !== lineId));
   };
 
-  const updateQuantity = (id: string, quantity: number) => {
+  const updateQuantity = (lineId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(id);
+      removeFromCart(lineId);
       return;
     }
-    setCart((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, quantity } : i))
-    );
+    setCart((prev) => prev.map((i) => (i.lineId === lineId ? { ...i, quantity } : i)));
   };
 
   const clearCart = () => setCart([]);
@@ -77,7 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 export function useCart() {
   const context = useContext(CartContext);
   if (context === undefined) {
-    throw new Error('useCart must be used within a CartProvider');
+    throw new Error("useCart must be used within a CartProvider");
   }
   return context;
 }
