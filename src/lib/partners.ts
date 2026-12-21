@@ -74,10 +74,12 @@ export async function sendPartnerProgramEmail(payload: PartnerProgramPayload, ac
   return postPartnerApi("/api/send-partner-program-email", payload, accessToken, "Could not send the program email.");
 }
 
-export const DEFAULT_PROGRAM_SUBJECT = "Sip & Bite — program tomorrow, Thursday 24 December · 11 AM";
+export const DEFAULT_PROGRAM_SUBJECT = "Sip & Bite — tomorrow at 11 AM · we've got this 🎉";
 
-export const DEFAULT_PROGRAM_MESSAGE = `The program is tomorrow — Thursday, 24 December.
+export const DEFAULT_PROGRAM_MESSAGE = `The program is tomorrow — Thursday, 24 December. We're so close now! 🙌
 
-Please be at Ghud Park (Accra Mall) by 11:00 AM so we can start on time. If you are running late or cannot make it, reply to this email so we know.
+Please be at Ghud Park (Accra Mall) by 11:00 AM so we can start together and hit the ground running. If you're running late or can't make it, reply to this email so we know.
 
-Thank you for showing up for Sip & Bite.`;
+All the best to each of you — God be with us as we step into this. Let's make it a great day for Sip & Bite. Hurray! 🎉✨
+
+Thank you for believing in this and for showing up. See you tomorrow.`;

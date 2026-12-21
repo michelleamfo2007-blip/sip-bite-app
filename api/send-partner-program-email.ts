@@ -24,7 +24,7 @@ export default async function handler(req: any, res: any) {
     const payload = (typeof req.body === "string" ? JSON.parse(req.body) : req.body) as ProgramEmailBody | undefined;
     const recipient = (payload?.to || payload?.email || "").trim();
     const name = (payload?.name || "there").trim();
-    const subject = (payload?.subject || "Sip & Bite — program tomorrow at 11 AM").trim();
+    const subject = (payload?.subject || "Sip & Bite — tomorrow at 11 AM · we've got this 🎉").trim();
     const message = (payload?.message || "").trim();
 
     if (!recipient || !message) {
@@ -42,9 +42,9 @@ export default async function handler(req: any, res: any) {
 
     const safeName = escapeHtml(name);
     const safeMessage = escapeHtml(message).replaceAll("\n", "<br/>");
-    const textBody = `Dear ${name},\n\n${message}\n\nMichelle\nSip & Bite · Achimota\n053 785 8896 · 025 633 1397`;
+    const textBody = `Dear ${name},\n\n${message}\n\nAll the best — God be with us.\n\nWith love,\nMichelle\nSip & Bite · Achimota\n053 785 8896 · 025 633 1397`;
 
-    const html = `<!DOCTYPE html><html><body style="margin:0;background:#E7F0EA"><div style="max-width:560px;margin:0 auto;padding:48px 28px;font-family:Georgia,'Times New Roman',serif;color:#0B1F1A"><p style="margin:0;font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.28em;text-transform:uppercase;color:#C4892A">Program</p><h1 style="margin:16px 0 0;font-weight:500;font-size:30px;line-height:1.2">See you tomorrow.</h1><p style="margin:28px 0 0;font-size:17px;line-height:1.6">Hi ${safeName},</p><p style="margin:16px 0 0;font-size:17px;line-height:1.75">${safeMessage}</p><p style="margin:36px 0 0;font-size:17px;line-height:1.6">Michelle<br/>Sip &amp; Bite</p><p style="margin:12px 0 0;font-family:Arial,sans-serif;font-size:14px;color:#0B1F1A99">053 785 8896 · 025 633 1397 · Achimota</p></div></body></html>`;
+    const html = `<!DOCTYPE html><html><body style="margin:0;background:#E7F0EA"><div style="max-width:560px;margin:0 auto;padding:48px 28px;font-family:Georgia,'Times New Roman',serif;color:#0B1F1A"><p style="margin:0;font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.28em;text-transform:uppercase;color:#C4892A">Program · tomorrow</p><h1 style="margin:16px 0 0;font-weight:500;font-size:30px;line-height:1.2">All the best — God be with us 🙏🎉</h1><p style="margin:28px 0 0;font-size:17px;line-height:1.6">Hi ${safeName},</p><p style="margin:16px 0 0;font-size:17px;line-height:1.75">${safeMessage}</p><p style="margin:36px 0 0;font-size:17px;line-height:1.6">With love and faith,<br/>Michelle<br/>Sip &amp; Bite</p><p style="margin:12px 0 0;font-family:Arial,sans-serif;font-size:14px;color:#0B1F1A99">053 785 8896 · 025 633 1397 · Achimota</p></div></body></html>`;
 
     const from = fromEmail.includes("<") ? fromEmail : `${fromName} <${fromEmail}>`;
     const resp = await fetch("https://api.resend.com/emails", {
