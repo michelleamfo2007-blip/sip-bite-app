@@ -330,21 +330,34 @@ export default function Admin() {
                     <div className="text-right">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-dark/40">Total</p>
                       <p className="font-display text-4xl font-medium text-brand-red">GH₵{order.total}</p>
+                      {order.subtotal > order.total && (
+                        <p className="mt-1 text-xs font-medium text-brand-dark/45 line-through">GH₵{order.subtotal}</p>
+                      )}
                     </div>
                   </div>
 
                   <ul className="divide-y divide-black/5 border-t border-black/5 bg-white px-5 md:px-6">
-                    {order.items.map((item, index) => (
-                      <li key={`${item.name}-${index}`} className="flex justify-between gap-4 py-3 text-sm">
-                        <span className="text-brand-dark">
-                          <span className="font-semibold">{item.quantity}×</span> {item.name}
-                          {item.customization ? (
-                            <span className="text-brand-dark/45"> · {item.customization}</span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 font-medium text-brand-dark/70">GH₵{item.price * item.quantity}</span>
-                      </li>
-                    ))}
+                    {order.items.map((item, index) => {
+                      const freeUnits = item.promo_free_units ?? 0;
+                      const paidUnits = Math.max(0, item.quantity - freeUnits);
+                      const lineTotal = item.price * paidUnits;
+                      return (
+                        <li key={`${item.name}-${index}`} className="flex justify-between gap-4 py-3 text-sm">
+                          <span className="text-brand-dark">
+                            <span className="font-semibold">{item.quantity}×</span> {item.name}
+                            {item.customization ? (
+                              <span className="text-brand-dark/45"> · {item.customization}</span>
+                            ) : null}
+                            {freeUnits > 0 ? (
+                              <span className="ml-2 rounded-full bg-brand-yellow/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-dark">
+                                {freeUnits} free (first 5)
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="shrink-0 font-medium text-brand-dark/70">GH₵{lineTotal}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
 
                   <div className="flex flex-col gap-4 border-t border-black/5 bg-brand-cream/30 px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6">

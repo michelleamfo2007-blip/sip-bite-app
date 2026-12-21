@@ -8,6 +8,8 @@ import {
   sendPartnerProgramEmail,
   sendPartnerReceipt,
 } from "@/lib/partners";
+import { fetchFirstFivePromoStatus, setFirstFivePromo } from "@/lib/orders";
+import type { FirstFivePromoStatus } from "@/lib/promo";
 import { isSuperAdmin, ProfileRole, roleLabels } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +20,7 @@ import {
   DashButton,
   StatCard,
 } from "@/components/admin/DashboardShell";
-import { Mail, Send, Shield, Users } from "lucide-react";
+import { Gift, Mail, Send, Shield, Users } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -51,6 +53,24 @@ export default function SuperAdmin() {
   const [programSending, setProgramSending] = useState(false);
   const [programSuccess, setProgramSuccess] = useState("");
 
+  const [promoStatus, setPromoStatus] = useState<FirstFivePromoStatus | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+  const [promoSaving, setPromoSaving] = useState(false);
+  const [promoResetOnStart, setPromoResetOnStart] = useState(true);
+
+  const loadPromo = async () => {
+    if (!supabase || !user || !isSuperAdmin(user.role)) return;
+    try {
+      setPromoLoading(true);
+      const status = await fetchFirstFivePromoStatus();
+      setPromoStatus(status);
+    } catch {
+      setPromoStatus(null);
+    } finally {
+      setPromoLoading(false);
+    }
+  };
+
   const load = async () => {
     if (!supabase || !user || !isSuperAdmin(user.role)) return;
     try {
@@ -82,7 +102,28 @@ export default function SuperAdmin() {
 
   useEffect(() => {
     load();
+    loadPromo();
   }, [user]);
+
+  const applyPromoToggle = async (enabled: boolean) => {
+    if (!supabase) return;
+    setPromoSaving(true);
+    setError("");
+    try {
+      const reset = enabled && promoResetOnStart;
+      const status = await setFirstFivePromo(enabled, reset);
+      setPromoStatus(status);
+    } catch (err: any) {
+      const msg = err?.message || "";
+      if (msg.includes("set_first_five_promo") || msg.includes("super_admin")) {
+        setError("Run supabase/first-five-combo-promo.sql in Supabase, then try again.");
+      } else {
+        setError(msg || "Could not update the promo.");
+      }
+    } finally {
+      setPromoSaving(false);
+    }
+  };
 
   const kitchenAdminCount = profiles.filter((p) => p.role === "admin").length;
   const superAdminCount = profiles.filter((p) => p.role === "super_admin").length;
@@ -367,6 +408,75 @@ export default function SuperAdmin() {
           </div>
         </DashboardPanel>
       </div>
+
+      <DashboardPanel
+        title="First five free GH₵50 combo"
+        description="Turn on right before your launch. The first five site orders that include a GH₵50 combo (Fries + 2 chicken, Samosas, or Spring rolls) get one combo free — counted automatically at checkout."
+        className="lg:col-span-2"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-yellow/25 text-brand-dark">
+              <Gift className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-brand-dark">
+                {promoLoading
+                  ? "Loading…"
+                  : promoStatus?.enabled
+                    ? "Promo is ON"
+                    : "Promo is OFF"}
+              </p>
+              <p className="mt-0.5 text-sm text-brand-dark/55">
+                {promoStatus
+                  ? `${promoStatus.claimed} claimed · ${promoStatus.remaining} of ${promoStatus.max} spots left`
+                  : "Run the Supabase SQL below if this does not load."}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+              promoStatus?.enabled ? "bg-emerald-100 text-emerald-900" : "bg-brand-dark/5 text-brand-dark/50"
+            }`}
+          >
+            {promoStatus?.enabled ? "Live on site" : "Hidden from customers"}
+          </span>
+        </div>
+
+        {!promoStatus?.enabled && (
+          <label className="mt-5 flex cursor-pointer items-center gap-2 text-sm text-brand-dark/70">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-brand-dark/20"
+              checked={promoResetOnStart}
+              onChange={(e) => setPromoResetOnStart(e.target.checked)}
+            />
+            Start fresh — reset the counter to 0 of 5 when I turn it on
+          </label>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={promoSaving || promoStatus?.enabled === true}
+            onClick={() => applyPromoToggle(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-red px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-brand-red/90 disabled:opacity-50"
+          >
+            {promoSaving ? "Saving…" : "Turn promo on"}
+          </button>
+          <button
+            type="button"
+            disabled={promoSaving || promoStatus?.enabled !== true}
+            onClick={() => applyPromoToggle(false)}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-dark px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cream transition hover:bg-brand-dark/90 disabled:opacity-50"
+          >
+            Turn promo off
+          </button>
+        </div>
+        <p className="mt-4 rounded-2xl bg-brand-cream/80 p-4 font-mono text-[11px] leading-relaxed text-brand-dark/55">
+          supabase/first-five-combo-promo.sql
+        </p>
+      </DashboardPanel>
 
       <DashboardPanel
         title="Program reminder (Wednesday 23 Dec → event Thursday 24 Dec)"

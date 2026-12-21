@@ -1,10 +1,20 @@
 import { supabase } from "@/lib/supabaseClient";
 
 export type OrderItem = {
+  menu_id?: string;
   name: string;
   quantity: number;
   price: number;
   customization?: string | null;
+  promo_free_units?: number;
+};
+
+export type PlaceOrderResult = {
+  id: string;
+  promoApplied: boolean;
+  discount: number;
+  total: number;
+  remaining: number;
 };
 
 export type OrderStatus = "new" | "preparing" | "ready" | "done";
@@ -102,14 +112,85 @@ export async function sendOrderPlaced(details: { name: string; email: string; me
   });
 }
 
+export async function fetchFirstFivePromoStatus() {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("first_five_promo_status");
+  if (error) throw error;
+  const row = data as { enabled?: boolean; claimed?: number; remaining?: number; max?: number };
+  return {
+    enabled: row.enabled === true,
+    claimed: Number(row.claimed ?? 0),
+    remaining: Number(row.remaining ?? 0),
+    max: Number(row.max ?? 5),
+  };
+}
+
+export async function setFirstFivePromo(enabled: boolean, reset: boolean) {
+  if (!supabase) throw new Error("The database is not connected yet.");
+  const { data, error } = await supabase.rpc("set_first_five_promo", {
+    p_enabled: enabled,
+    p_reset: reset,
+  });
+  if (error) throw error;
+  const row = data as { enabled?: boolean; claimed?: number; remaining?: number; max?: number };
+  return {
+    enabled: row.enabled === true,
+    claimed: Number(row.claimed ?? 0),
+    remaining: Number(row.remaining ?? 0),
+    max: Number(row.max ?? 5),
+  };
+}
+
 export async function placeOrder(order: Omit<HouseOrder, "created_at" | "status"> & { id?: string }) {
   if (!supabase) throw new Error("The database is not connected yet.");
   const id = order.id || crypto.randomUUID();
-  const row = { ...order };
-  delete row.id;
-  const { error } = await supabase.from("orders").insert({ ...row, id, status: "new" });
-  if (error) throw error;
-  return id;
+  const items = order.items.map((item) => ({
+    menu_id: item.menu_id ?? null,
+    name: item.name,
+    quantity: item.quantity,
+    price: item.price,
+    customization: item.customization ?? null,
+  }));
+
+  const { data, error } = await supabase.rpc("place_site_order", {
+    p_id: id,
+    p_customer_name: order.customer_name,
+    p_phone: order.phone,
+    p_order_type: order.order_type,
+    p_address: order.address,
+    p_items: items,
+    p_subtotal: order.subtotal,
+    p_delivery_fee: order.delivery_fee,
+  });
+
+  if (error) {
+    const missingRpc =
+      error.message?.includes("place_site_order") ||
+      error.message?.includes("first_five") ||
+      error.code === "PGRST202";
+    if (missingRpc) {
+      throw new Error(
+        "Ordering needs the latest Supabase setup. Run supabase/first-five-combo-promo.sql in the SQL editor, then try again.",
+      );
+    }
+    throw error;
+  }
+
+  const row = data as {
+    id?: string;
+    promo_applied?: boolean;
+    discount?: number;
+    total?: number;
+    remaining?: number;
+  };
+
+  return {
+    id: (row.id as string) || id,
+    promoApplied: row.promo_applied === true,
+    discount: Number(row.discount ?? 0),
+    total: Number(row.total ?? order.total),
+    remaining: Number(row.remaining ?? 0),
+  } satisfies PlaceOrderResult;
 }
 
 export async function listOrders() {

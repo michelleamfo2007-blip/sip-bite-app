@@ -4,8 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { packOrderAddress, placeOrder, sendOrderPlaced } from "@/lib/orders";
-import React, { useEffect, useState } from "react";
+import { fetchFirstFivePromoStatus, packOrderAddress, placeOrder, sendOrderPlaced } from "@/lib/orders";
+import {
+  cartHasEligibleFiftyCombo,
+  estimateFirstFiveDiscount,
+  type FirstFivePromoStatus,
+} from "@/lib/promo";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, Banknote, Bike, Smartphone, Store, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -100,13 +105,36 @@ export default function Checkout() {
   const [orderError, setOrderError] = useState("");
   const [orderId, setOrderId] = useState("");
   const [receipt, setReceipt] = useState("");
+  const [promoStatus, setPromoStatus] = useState<FirstFivePromoStatus | null>(null);
 
   useEffect(() => {
     if (user?.name) setName((current) => current || user.name);
     if (user?.email) setEmail((current) => current || user.email);
   }, [user]);
 
-  const total = totalPrice;
+  useEffect(() => {
+    let cancelled = false;
+    fetchFirstFivePromoStatus()
+      .then((status) => {
+        if (!cancelled) setPromoStatus(status);
+      })
+      .catch(() => {
+        if (!cancelled) setPromoStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const promoDiscountEstimate = useMemo(
+    () => estimateFirstFiveDiscount(cart, promoStatus),
+    [cart, promoStatus],
+  );
+  const total = Math.max(0, totalPrice - promoDiscountEstimate);
+  const showPromoBanner =
+    promoStatus?.enabled &&
+    promoStatus.remaining > 0 &&
+    cartHasEligibleFiftyCombo(cart);
   const collectionLabel = collection === "rider" ? "A rider collects it" : "You collect it";
   const dateLabel = formatOrderDate(orderDate);
   const timeLabel = orderTime ? formatOrderTime(orderTime) : "";
@@ -137,9 +165,6 @@ export default function Checkout() {
       return;
     }
     setIsProcessing(true);
-    const payLine = payment === "cash"
-      ? `Please have GH₵ ${total} in cash when the order is collected.`
-      : `Please send GH₵ ${total} to ${MOMO_NAME}, ${MOMO_NUMBER}, before we hand the order over.`;
     const itemLines = cart
       .map((item) => `${item.quantity}× ${item.name}${item.customization ? ` (${item.customization})` : ""}`)
       .join("\n");
@@ -154,25 +179,15 @@ export default function Checkout() {
       `Order ${shortId}`,
       itemLines,
     ].join("\n");
-    const placedMessage = [
-      "Thank you. Your order is with us, and we will confirm it as soon as the payment is in.",
-      "",
-      payLine,
-      receiptLine,
-      "",
-      `Order ${shortId}`,
-      itemLines,
-      "",
-      "We'll write again once it is confirmed.",
-    ].join("\n");
     try {
-      await placeOrder({
+      const placed = await placeOrder({
         id,
         customer_name: name.trim(),
         phone: phone.trim(),
         order_type: "pickup",
         address: packOrderAddress(summary, { email: recipient, message: confirmedMessage, paymentConfirmed: false }),
         items: cart.map((item) => ({
+          menu_id: item.id,
           name: item.name,
           quantity: item.quantity,
           price: item.price,
@@ -182,9 +197,35 @@ export default function Checkout() {
         delivery_fee: 0,
         total,
       });
+      const chargedTotal = placed.total;
+      const payLine = payment === "cash"
+        ? `Please have GH₵ ${chargedTotal} in cash when the order is collected.`
+        : `Please send GH₵ ${chargedTotal} to ${MOMO_NAME}, ${MOMO_NUMBER}, before we hand the order over.`;
+      const promoLine = placed.promoApplied
+        ? "\n\nYou were among the first five — one GH₵50 combo is on us. God bless!"
+        : "";
+      const placedMessage = [
+        "Thank you. Your order is with us, and we will confirm it as soon as the payment is in.",
+        "",
+        payLine,
+        receiptLine,
+        "",
+        `Order ${shortId}`,
+        itemLines,
+        "",
+        "We'll write again once it is confirmed.",
+        promoLine,
+      ].join("\n");
       let note = `A note is on its way to ${recipient}. We'll confirm the order once the payment is in. ${payLine}`;
+      if (placed.promoApplied) {
+        note = `You're in the first five — one GH₵50 combo is free. ${payLine}${promoLine}`;
+      }
       try {
-        await sendOrderPlaced({ name: name.trim(), email: recipient, message: placedMessage });
+        await sendOrderPlaced({
+          name: name.trim(),
+          email: recipient,
+          message: placedMessage,
+        });
       } catch {
         note = `Your order is saved. The email could not be sent just now, so please keep this number. ${payLine}`;
       }
@@ -230,6 +271,23 @@ export default function Checkout() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8">
         {/* Form */}
         <div className="space-y-8">
+          {showPromoBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-2xl border-2 border-brand-yellow bg-brand-yellow/15 px-6 py-4 text-brand-dark"
+            >
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-brand-red">Launch gift</p>
+              <p className="mt-2 text-lg font-bold">
+                {promoDiscountEstimate > 0
+                  ? "One GH₵50 combo will be free on this order if you check out while a spot is open."
+                  : "Add a GH₵50 combo to claim a free one — first five orders only."}
+              </p>
+              <p className="mt-1 text-sm text-brand-dark/70">
+                {promoStatus!.remaining} of {promoStatus!.max} free spots left (Fries + chicken, Samosas, or Spring rolls combos).
+              </p>
+            </motion.div>
+          )}
           <section className="bg-white p-8 rounded-[24px] shadow-sm border border-slate-100">
             <h2 className="text-xl font-black text-brand-dark uppercase tracking-widest mb-6 flex items-center gap-2">
               <span className="bg-brand-red text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
@@ -332,7 +390,7 @@ export default function Checkout() {
             <h2 className="text-xl font-black text-brand-dark uppercase tracking-widest mb-6">Summary</h2>
             <div className="space-y-4 mb-6">
               {cart.map((item) => (
-                <div key={`${item.id}-${item.customization}`} className="flex justify-between text-sm">
+                <div key={item.lineId} className="flex justify-between text-sm">
                   <div className="flex-grow">
                     <span className="font-bold text-brand-dark">{item.quantity}x {item.name}</span>
                     {item.customization && <p className="text-[10px] text-slate-400 uppercase">{item.customization}</p>}
@@ -346,6 +404,12 @@ export default function Checkout() {
                 <span>Subtotal</span>
                 <span>GH₵ {totalPrice}</span>
               </div>
+              {promoDiscountEstimate > 0 && (
+                <div className="flex justify-between text-xs font-bold uppercase tracking-widest text-brand-red">
+                  <span>First 5 promo</span>
+                  <span>− GH₵ {promoDiscountEstimate}</span>
+                </div>
+              )}
               <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-widest">
                 <span>Collection</span>
                 <span className="normal-case tracking-normal">{collectionLabel}</span>
