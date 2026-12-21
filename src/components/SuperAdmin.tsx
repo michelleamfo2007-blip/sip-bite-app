@@ -44,11 +44,22 @@ export default function SuperAdmin() {
     try {
       setLoading(true);
       setError("");
+      const { data: teamRows, error: rpcError } = await supabase.rpc("list_team_profiles");
+      if (!rpcError && teamRows) {
+        setProfiles(teamRows);
+        return;
+      }
+
       const { data, error: profileError } = await supabase
         .from("profiles")
         .select("id, name, email, role, created_at")
         .order("created_at", { ascending: false });
-      if (profileError) throw profileError;
+      if (profileError) {
+        throw new Error(
+          profileError.message +
+            " Run supabase/fix-super-admin-see-team.sql in the Supabase SQL editor, then refresh.",
+        );
+      }
       setProfiles(data || []);
     } catch (err: any) {
       setError(err?.message || "Could not load the team.");
