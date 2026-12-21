@@ -1,4 +1,46 @@
-import { escapeHtml, requireSuperAdmin } from "./super-admin-auth";
+type AuthResult = { ok: true } | { ok: false; status: number; error: string };
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+async function requireSuperAdmin(req: { headers?: { authorization?: string } }): Promise<AuthResult> {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  if (!serviceKey || !url) return { ok: true };
+
+  const token = (req.headers?.authorization || "").startsWith("Bearer ")
+    ? (req.headers?.authorization || "").slice(7).trim()
+    : "";
+  if (!token) return { ok: false, status: 401, error: "sign_in_required" };
+
+  const userRes = await fetch(`${url}/auth/v1/user`, {
+    headers: { Authorization: `Bearer ${token}`, apikey: serviceKey },
+  });
+  if (!userRes.ok) return { ok: false, status: 401, error: "invalid_session" };
+
+  const user = (await userRes.json()) as { id?: string; email?: string };
+  const allow = new Set(
+    (process.env.SUPER_ADMIN_EMAILS || "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (user.email && allow.has(user.email.toLowerCase())) return { ok: true };
+  if (!user.id) return { ok: false, status: 401, error: "invalid_session" };
+
+  const profileRes = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`, {
+    headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
+  });
+  if (!profileRes.ok) return { ok: false, status: 403, error: "super_admin_required" };
+  const rows = (await profileRes.json()) as { role?: string }[];
+  if (rows?.[0]?.role !== "super_admin") return { ok: false, status: 403, error: "super_admin_required" };
+  return { ok: true };
+}
 
 type PartnerReceiptBody = {
   email?: string;

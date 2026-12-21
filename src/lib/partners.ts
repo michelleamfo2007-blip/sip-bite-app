@@ -1,4 +1,24 @@
+function parseResendMessage(message?: string) {
+  if (!message) return undefined;
+  try {
+    const outer = JSON.parse(message) as { message?: string };
+    if (outer.message) {
+      try {
+        const inner = JSON.parse(outer.message) as { message?: string };
+        if (inner.message) return inner.message;
+      } catch {
+        return outer.message;
+      }
+    }
+  } catch {
+    return message;
+  }
+  return message;
+}
+
 function friendlyEmailError(status: number, code?: string, message?: string) {
+  const resend = parseResendMessage(message);
+  if (resend) return resend;
   if (code === "sign_in_required" || code === "invalid_session") {
     return "Sign in again on sipandbite.site, then retry. Your session may have expired.";
   }
