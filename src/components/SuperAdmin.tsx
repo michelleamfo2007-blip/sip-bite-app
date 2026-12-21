@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
-import { sendPartnerReceipt } from "@/lib/partners";
+import {
+  DEFAULT_PROGRAM_MESSAGE,
+  DEFAULT_PROGRAM_SUBJECT,
+  sendPartnerProgramEmail,
+  sendPartnerReceipt,
+} from "@/lib/partners";
 import { isSuperAdmin, ProfileRole, roleLabels } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,14 +35,21 @@ export default function SuperAdmin() {
   const [error, setError] = useState("");
   const [roleSavingId, setRoleSavingId] = useState("");
 
-  const [partnerName, setPartnerName] = useState("Kelvin Opoku");
-  const [partnerEmail, setPartnerEmail] = useState("kelvinopoku080@gmail.com");
+  const [partnerName, setPartnerName] = useState("");
+  const [partnerEmail, setPartnerEmail] = useState("");
   const [partnerAmount, setPartnerAmount] = useState("2200");
   const [partnerTotal, setPartnerTotal] = useState("2200");
   const [partnerPaidOn, setPartnerPaidOn] = useState("");
   const [partnerMethod, setPartnerMethod] = useState("");
   const [partnerSending, setPartnerSending] = useState(false);
   const [partnerSuccess, setPartnerSuccess] = useState("");
+
+  const [programName, setProgramName] = useState("");
+  const [programEmail, setProgramEmail] = useState("");
+  const [programSubject, setProgramSubject] = useState(DEFAULT_PROGRAM_SUBJECT);
+  const [programMessage, setProgramMessage] = useState(DEFAULT_PROGRAM_MESSAGE);
+  const [programSending, setProgramSending] = useState(false);
+  const [programSuccess, setProgramSuccess] = useState("");
 
   const load = async () => {
     if (!supabase || !user || !isSuperAdmin(user.role)) return;
@@ -77,6 +89,20 @@ export default function SuperAdmin() {
   const totalAdmins = kitchenAdminCount + superAdminCount;
   const customerCount = profiles.filter((p) => !p.role || p.role === "customer").length;
 
+  const sessionToken = async () => {
+    if (!supabase) return null;
+    await supabase.auth.refreshSession();
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  };
+
+  const fillFromProfile = (profile: Profile) => {
+    setPartnerName(profile.name || "");
+    setPartnerEmail(profile.email || "");
+    setProgramName(profile.name || "");
+    setProgramEmail(profile.email || "");
+  };
+
   const sendPartnerReceiptEmail = async () => {
     if (!supabase) return;
     setPartnerSending(true);
@@ -88,9 +114,7 @@ export default function SuperAdmin() {
       if (!partnerEmail.trim() || !partnerName.trim() || !Number.isFinite(amount) || amount <= 0) {
         throw new Error("Add the partner name, email, and amount.");
       }
-      await supabase.auth.refreshSession();
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
+      const token = await sessionToken();
       await sendPartnerReceipt(
         {
           email: partnerEmail.trim(),
@@ -107,6 +131,33 @@ export default function SuperAdmin() {
       setError(err?.message || "Could not send the partner receipt.");
     } finally {
       setPartnerSending(false);
+    }
+  };
+
+  const sendProgramEmail = async () => {
+    if (!supabase) return;
+    setProgramSending(true);
+    setProgramSuccess("");
+    setError("");
+    try {
+      if (!programEmail.trim() || !programName.trim() || !programMessage.trim()) {
+        throw new Error("Add the partner name, email, and message.");
+      }
+      const token = await sessionToken();
+      await sendPartnerProgramEmail(
+        {
+          email: programEmail.trim(),
+          name: programName.trim(),
+          subject: programSubject.trim(),
+          message: programMessage.trim(),
+        },
+        token,
+      );
+      setProgramSuccess(`Program email sent to ${programEmail.trim()}.`);
+    } catch (err: any) {
+      setError(err?.message || "Could not send the program email.");
+    } finally {
+      setProgramSending(false);
     }
   };
 
@@ -201,8 +252,8 @@ export default function SuperAdmin() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <DashboardPanel
-          title="Partner receipts"
-          description="Thank-you from hello@sipandbite.site when someone pays their GH₵2,200 share."
+          title="Payment received"
+          description="Separate thank-you when someone pays their GH₵2,200 partner share. Amount defaults to 2200 — add name and email per person."
           className="-mt-2"
         >
           {partnerSuccess && (
@@ -214,11 +265,11 @@ export default function SuperAdmin() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm sm:col-span-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Name</span>
-              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" placeholder="Partner name" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
             </label>
             <label className="block text-sm sm:col-span-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Email</span>
-              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" type="email" value={partnerEmail} onChange={(e) => setPartnerEmail(e.target.value)} />
+              <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" type="email" placeholder="partner@email.com" value={partnerEmail} onChange={(e) => setPartnerEmail(e.target.value)} />
             </label>
             <label className="block text-sm">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Received (GH₵)</span>
@@ -274,8 +325,15 @@ export default function SuperAdmin() {
                   return (
                     <tr key={profile.id} className="border-t border-black/5">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-brand-dark">{profile.name || "—"}</p>
-                        <p className="text-xs text-brand-dark/50">{profile.email}</p>
+                        <button
+                          type="button"
+                          onClick={() => fillFromProfile(profile)}
+                          className="text-left hover:text-brand-red"
+                          title="Use this person in both email forms"
+                        >
+                          <p className="font-medium text-brand-dark">{profile.name || "—"}</p>
+                          <p className="text-xs text-brand-dark/50">{profile.email}</p>
+                        </button>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
@@ -309,6 +367,49 @@ export default function SuperAdmin() {
           </div>
         </DashboardPanel>
       </div>
+
+      <DashboardPanel
+        title="Program reminder (Wednesday 23 Dec → event Thursday 24 Dec)"
+        description="Different email — not payment. Send on 23 December to remind partners: program tomorrow, be there by 11 AM at Ghud Park. Edit the text before you send."
+      >
+        {programSuccess && (
+          <p className="mb-4 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+            <Mail className="h-4 w-4" />
+            {programSuccess}
+          </p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Name</span>
+            <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" placeholder="Partner name" value={programName} onChange={(e) => setProgramName(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Email</span>
+            <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" type="email" placeholder="partner@email.com" value={programEmail} onChange={(e) => setProgramEmail(e.target.value)} />
+          </label>
+          <label className="block text-sm sm:col-span-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Subject</span>
+            <Input className="mt-2 rounded-xl border-brand-dark/10 bg-brand-cream/40" value={programSubject} onChange={(e) => setProgramSubject(e.target.value)} />
+          </label>
+          <label className="block text-sm sm:col-span-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-dark/45">Message</span>
+            <textarea
+              className="mt-2 min-h-[160px] w-full rounded-xl border border-brand-dark/10 bg-brand-cream/40 px-3 py-2 text-sm leading-relaxed"
+              value={programMessage}
+              onChange={(e) => setProgramMessage(e.target.value)}
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          disabled={programSending}
+          onClick={sendProgramEmail}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-yellow px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-dark transition hover:bg-brand-yellow/90 disabled:opacity-60 sm:w-auto"
+        >
+          <Send className="h-4 w-4" />
+          {programSending ? "Sending…" : "Send program reminder"}
+        </button>
+      </DashboardPanel>
     </DashboardShell>
   );
 }
