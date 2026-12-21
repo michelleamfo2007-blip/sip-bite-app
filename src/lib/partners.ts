@@ -37,9 +37,17 @@ export async function sendPartnerReceipt(payload: PartnerReceiptPayload, accessT
     headers,
     body: JSON.stringify(payload),
   });
-  const data = await response.json().catch(() => ({}));
+  const raw = await response.text();
+  let data: { error?: string; message?: string; status?: string; reason?: string } = {};
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    if (!response.ok) {
+      throw new Error(raw?.slice(0, 200) || "Could not send the partner receipt.");
+    }
+  }
   if (!response.ok) {
-    throw new Error(friendlyEmailError(response.status, data?.error, data?.message));
+    throw new Error(friendlyEmailError(response.status, data?.error, data?.message || raw?.slice(0, 200)));
   }
   if (data?.status === "skipped") {
     throw new Error(
