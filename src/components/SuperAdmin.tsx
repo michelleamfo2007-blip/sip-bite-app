@@ -31,7 +31,7 @@ interface Profile {
 }
 
 export default function SuperAdmin() {
-  const { user } = useAuth();
+  const { user, profileLoaded } = useAuth();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -225,10 +225,14 @@ export default function SuperAdmin() {
     return <DashboardGate title="Connect Supabase" description="Add your project URL and anon key to use super admin tools." />;
   }
 
+  if (!profileLoaded) {
+    return <DashboardGate title="One moment" description="Checking your access…" />;
+  }
+
   if (!user) {
     return (
-      <DashboardGate title="Sign in" description="Only the super admin account can open this page.">
-        <Button className="w-full rounded-full bg-brand-dark text-brand-cream" render={<Link to="/">Back home</Link>} />
+      <DashboardGate title="Sign in" description="Only the owner account can open this page. Sign in from the site menu, then come back here.">
+        <Button className="w-full rounded-full bg-brand-dark text-brand-cream" render={<Link to="/">Back to the site</Link>} />
       </DashboardGate>
     );
   }
@@ -240,17 +244,23 @@ export default function SuperAdmin() {
         title="Super admin only"
         description={
           <>
-            Your account needs <strong>super_admin</strong> in Supabase. Kitchen staff use{" "}
+            This page is only for turning on promos and partner tools — not the public menu. The homepage is at{" "}
+            <Link to="/" className="font-medium text-brand-red underline">
+              sipandbite.site
+            </Link>
+            . Your sign-in is fine; Supabase just needs <strong>super_admin</strong> on your profile once (kitchen staff use{" "}
             <Link to="/admin" className="font-medium text-brand-red underline">
               /admin
-            </Link>{" "}
-            for orders.
+            </Link>
+            ).
           </>
         }
       >
-        <p className="rounded-2xl bg-brand-cream p-4 font-mono text-xs text-brand-dark/60">
-          update public.profiles set role = &apos;super_admin&apos; where email = &apos;your-email&apos;;
+        <p className="rounded-2xl bg-brand-cream p-4 font-mono text-[11px] leading-relaxed text-brand-dark/60">
+          Run supabase/get-my-profile.sql then supabase/grant-super-admin.sql in the Supabase SQL editor. Sign out and
+          sign in again.
         </p>
+        <Button className="mt-4 w-full rounded-full bg-brand-dark text-brand-cream" render={<Link to="/">Back to the site</Link>} />
       </DashboardGate>
     );
   }

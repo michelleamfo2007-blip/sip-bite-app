@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { fetchMyProfileRole, upsertProfileNames } from "@/lib/profile";
 import { supabase } from "@/lib/supabaseClient";
 
 export type User = {
@@ -9,6 +10,8 @@ export type User = {
 
 type AuthContextType = {
   user: User | null;
+  /** False briefly while Supabase session and profile role are loading. */
+  profileLoaded: boolean;
   login: (email: string, password: string) => Promise<void> | void;
   register: (name: string, email: string, password: string) => Promise<void> | void;
   resetPassword: (email: string) => Promise<void> | void;
@@ -31,35 +34,31 @@ async function sendWelcome(name: string, email: string) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(!supabase);
 
   useEffect(() => {
-    // If Supabase is configured, hydrate from its session and subscribe to auth changes
     if (supabase) {
-      const upsertProfile = async (uid: string, name: string, email: string) => {
-        try {
-          await supabase.from("profiles").upsert({ id: uid, name, email }, { onConflict: "id" });
-        } catch {}
-      };
-      const fetchRole = async (uid: string): Promise<string | undefined> => {
-        try {
-          const { data } = await supabase.from("profiles").select("role").eq("id", uid).single();
-          return data?.role as string | undefined;
-        } catch {
-          return undefined;
-        }
+      const hydrateUser = async (sUser: { id: string; email: string; user_metadata?: Record<string, unknown> }) => {
+        setProfileLoaded(false);
+        const name =
+          (sUser.user_metadata?.name as string | undefined) ||
+          (sUser.user_metadata?.full_name as string | undefined) ||
+          sUser.email.split("@")[0];
+        await upsertProfileNames(sUser.id, name, sUser.email);
+        const role = await fetchMyProfileRole(sUser.id);
+        setUser({ name, email: sUser.email, role });
+        setProfileLoaded(true);
       };
 
       (async () => {
-        const { data } = await supabase.auth.getUser();
-        const sUser = data.user;
-        if (sUser?.email) {
-          const name =
-            (sUser.user_metadata?.name as string | undefined) ||
-            (sUser.user_metadata?.full_name as string | undefined) ||
-            sUser.email.split("@")[0];
-          const role = await fetchRole(sUser.id);
-          setUser({ name, email: sUser.email, role });
-          await upsertProfile(sUser.id, name, sUser.email);
+        try {
+          const { data } = await supabase.auth.getUser();
+          const sUser = data.user;
+          if (sUser?.email) {
+            await hydrateUser({ id: sUser.id, email: sUser.email, user_metadata: sUser.user_metadata });
+          }
+        } finally {
+          setProfileLoaded(true);
         }
       })();
 
@@ -67,22 +66,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const sUser = session?.user;
         if (!sUser?.email) {
           setUser(null);
+          setProfileLoaded(true);
           return;
         }
-        const name =
-          (sUser.user_metadata?.name as string | undefined) ||
-          (sUser.user_metadata?.full_name as string | undefined) ||
-          sUser.email.split("@")[0];
-        const userId = sUser.id;
-        const email = sUser.email;
-        setUser({ name, email });
-        // Profile reads must not run inside this callback, or sign-in waits on them.
         setTimeout(() => {
-          void (async () => {
-            const role = await fetchRole(userId);
-            if (role) setUser((current) => (current?.email === email ? { ...current, role } : current));
-            await upsertProfile(userId, name, email);
-          })();
+          void hydrateUser({ id: sUser.id, email: sUser.email, user_metadata: sUser.user_metadata });
         }, 0);
       });
 
@@ -91,15 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    // Fallback: hydrate from localStorage
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) setUser(JSON.parse(raw));
     } catch {}
+    setProfileLoaded(true);
   }, []);
 
   useEffect(() => {
-    // Only persist locally when Supabase is not managing session
     if (!supabase) {
       try {
         if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
@@ -118,11 +105,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           (sUser.user_metadata?.name as string | undefined) ||
           (sUser.user_metadata?.full_name as string | undefined) ||
           sUser.email.split("@")[0];
-        setUser({ name, email: sUser.email });
+        await upsertProfileNames(sUser.id, name, sUser.email);
+        const role = await fetchMyProfileRole(sUser.id);
+        setUser({ name, email: sUser.email, role });
       }
       return;
     }
-    // Fallback demo
     const nameFromEmail = email.split("@")[0];
     setUser({ name: nameFromEmail, email, role: "customer" });
   };
@@ -138,15 +126,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
       if (error) throw error;
-      // Many Supabase setups require email verification before session is active
-      // Do not set user here unless a session exists
       if (data.user?.email && data.session) {
         setUser({ name, email: data.user.email });
       }
       void sendWelcome(name, email).catch(() => {});
       return;
     }
-    // Fallback demo
     setUser({ name, email, role: "customer" });
   };
 
@@ -170,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, resetPassword, sendWelcomeEmail, logout }}>
+    <AuthContext.Provider value={{ user, profileLoaded, login, register, resetPassword, sendWelcomeEmail, logout }}>
       {children}
     </AuthContext.Provider>
   );
